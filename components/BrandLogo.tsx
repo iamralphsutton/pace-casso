@@ -5,6 +5,7 @@ import { useState } from "react";
 
 /** Try these in order (Next.js only serves files under `public/`). */
 const LOGO_URLS = [
+  "/pacelogo-nav.webp",
   "/pacelogo.png",
   "/pacelogo/pacelogo.png",
   "/brand/logo.png",
