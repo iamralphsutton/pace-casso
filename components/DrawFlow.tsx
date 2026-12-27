@@ -260,6 +260,8 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
+  /** when `status` came in, ms */
+  const [checkedAt, setCheckedAt] = useState(0);
   const [uploadThumb, setUploadThumb] = useState<string | null>(null);
   const [sketch, setSketch] = useState<Sketch | null>(null);
   /** the name box at the touch-up step, and the name last sent for a redraw (null: letter what was read) */
@@ -363,6 +365,7 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
     }
     const s = (await res.json()) as Status;
     setStatus(s);
+    setCheckedAt(Date.now());
     return s.status === "done" || s.status === "failed";
   }, []);
 
@@ -436,7 +439,7 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
   };
 
   if (jobId) {
-    const mins = status ? Math.max(0, Math.round((Date.now() - status.createdAt) / 60000)) : 0;
+    const mins = status ? Math.max(0, Math.round((checkedAt - status.createdAt) / 60000)) : 0;
     const routes = status?.status === "done" ? status.routes : [];
     const scored = routesScored(routes);
     // The cards stay in best-match order in the page and only their grid
@@ -490,7 +493,7 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
               since={status.createdAt}
               expectSec={ROUTES_SEC}
               steps={ROUTES_STEPS}
-              waiting={status.status === "queued" && Date.now() - status.createdAt > 25_000}
+              waiting={status.status === "queued" && checkedAt - status.createdAt > 25_000}
             />
           </div>
         ) : null}
@@ -752,7 +755,7 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
         {file && sketch?.state === "working" ? (
           <div className="rounded-lg border border-pace-line bg-pace-warm p-5">
             <p className="font-bebas text-lg tracking-[0.08em]">Turning your picture into a simple drawing…</p>
-            <WaitBar since={sketch.since ?? Date.now()} expectSec={SKETCH_SEC} steps={SKETCH_STEPS} waiting={sketch.inLine} />
+            {sketch.since ? <WaitBar since={sketch.since} expectSec={SKETCH_SEC} steps={SKETCH_STEPS} waiting={sketch.inLine} /> : null}
             {sketch.away ? (
               <p className="mt-2 text-sm font-semibold">
                 Our drawing computer is taking a nap. Try again later.

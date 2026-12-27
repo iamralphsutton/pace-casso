@@ -101,14 +101,14 @@ export default function StepStrokeEdit({
     img.src = imageBase64;
   }, [imageBase64]);
 
-  const pushHistory = useCallback((next: Stroke[]) => {
-    setHistory((h) => [...h.slice(-19), cloneStrokeList(strokesRef.current)]);
-    setStrokes(next);
-  }, []);
   const strokesRef = useRef(strokes);
   useEffect(() => {
     strokesRef.current = strokes;
   }, [strokes]);
+  const pushHistory = useCallback((next: Stroke[]) => {
+    setHistory((h) => [...h.slice(-19), cloneStrokeList(strokesRef.current)]);
+    setStrokes(next);
+  }, []);
 
   // ---- re-route whenever the drawing changes
   const reroute = useCallback(

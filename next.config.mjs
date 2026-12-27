@@ -4,6 +4,9 @@ import { fileURLToPath } from "node:url";
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // `next dev` would write its own rules into AGENTS.md on every start
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   // Turbopack (next dev) mis-infers the workspace root as the parent Desktop
   // folder on this machine, which breaks `@import "tailwindcss"` resolution
   // ("Can't resolve 'tailwindcss' in C:\users\ralph\desktop") and kills the
