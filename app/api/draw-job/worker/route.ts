@@ -32,7 +32,7 @@ export async function GET(req: Request) {
     await saveDrawJob(job);
     await helperSeen("drawing");
     return Response.json({
-      job: { id: job.id, imageBase64: job.imageBase64, mode: job.mode ?? null, words: job.words ?? null, targetKm: job.targetKm ?? null },
+      job: { id: job.id, imageBase64: job.imageBase64, mode: job.mode ?? null, words: job.words ?? null },
       flagUrl: null,
     });
   }

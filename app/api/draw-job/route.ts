@@ -3,7 +3,7 @@ import { helperAway } from "../../../lib/helperSeen";
 import { rateLimitAllow } from "../../../lib/mapboxRateLimit";
 import { shieldExpensiveRoute, trustedClientIp } from "../../../lib/apiShield";
 import { jobStoreConfigured } from "../../../lib/routeJobStore";
-import { cleanTargetKm, cleanWords, DRAW_MODES, enqueue, loadDrawJob, newDrawJobId, saveDrawJob, type DrawJob } from "../../../lib/drawJob";
+import { cleanWords, DRAW_MODES, enqueue, loadDrawJob, newDrawJobId, saveDrawJob, type DrawJob } from "../../../lib/drawJob";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -19,7 +19,7 @@ export async function POST(req: Request) {
     return Response.json({ error: "Too many uploads - try again in a minute." }, { status: 429 });
   }
   if (!jobStoreConfigured()) return Response.json({ error: "job store not configured" }, { status: 503 });
-  let body: { imageBase64?: unknown; email?: unknown; mode?: unknown; words?: unknown; goal?: unknown; targetKm?: unknown };
+  let body: { imageBase64?: unknown; email?: unknown; mode?: unknown; words?: unknown };
   try {
     body = (await req.json()) as typeof body;
   } catch {
@@ -36,17 +36,14 @@ export async function POST(req: Request) {
       : null;
   const mode = DRAW_MODES.find((m) => m === body.mode);
   const words = cleanWords(body.words);
-  // best quality at any length, or routes fitted to a distance (a sketch job draws no route)
-  const targetKm = body.goal === "distance" ? cleanTargetKm(body.targetKm) : null;
-  const goal = mode === "sketch" ? null : targetKm ? ("distance" as const) : body.goal === "best" ? ("best" as const) : null;
   const job: DrawJob = {
     kind: "draw",
     ...(mode ? { mode } : {}),
     // a touched-up drawing comes with the name its sketch job read off the upload;
     // a sketch job with a name is a redraw with the name the person typed
     ...(mode && words ? { words } : {}),
-    ...(goal ? { goal } : {}),
-    ...(goal === "distance" && targetKm ? { targetKm } : {}),
+    // the best-looking routes at whatever length they need (a sketch job draws no route)
+    ...(mode === "sketch" ? {} : { goal: "best" as const }),
     id: newDrawJobId(),
     createdAt: Date.now(),
     updatedAt: Date.now(),
@@ -86,7 +83,6 @@ export async function GET(req: Request) {
     // the page says a message will come; never to which address
     mailed: Boolean(job.email) && mailOn(),
     goal: job.goal ?? null,
-    targetKm: job.targetKm ?? null,
     createdAt: job.createdAt,
     subject: job.subject,
     note: job.note ?? null,

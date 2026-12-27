@@ -76,13 +76,11 @@ export type DrawJob = {
    */
   words?: string | null;
   /**
-   * the runner's choice at the upload step (Ralph, Dec 11): "best" = the
-   * best-looking routes at whatever length they need; "distance" = routes
-   * fitted to `targetKm`. Absent on jobs from before the choice existed.
+   * "best" = the best-looking routes at whatever length they need, the star
+   * on the best of them. "distance" is on jobs from Dec 11-27, when the
+   * runner could ask for a distance. Absent on older jobs.
    */
   goal?: DrawGoal;
-  /** goal "distance": the distance asked for, in km */
-  targetKm?: number;
   /** sketch jobs: wording read off the upload that the drawing leaves out (small print, a name past one row) */
   left?: string | null;
   /** a line for the page about what could not be offered, e.g. no version under 25 km */
@@ -229,15 +227,6 @@ export function cleanLineArts(first: string | null, raw: unknown): string[] {
 }
 
 export type DrawGoal = "best" | "distance";
-/** the shortest and longest distance a runner can ask for, km (ASK_MIN / ASK_MAX in scripts/geometry/draw_job.py) */
-export const TARGET_KM_MIN = 5;
-export const TARGET_KM_MAX = 65;
-
-/** a distance asked for, in km, held to the range the engine fits and one decimal; else null */
-export function cleanTargetKm(raw: unknown): number | null {
-  if (typeof raw !== "number" || !Number.isFinite(raw) || raw <= 0) return null;
-  return Math.round(Math.min(TARGET_KM_MAX, Math.max(TARGET_KM_MIN, raw)) * 10) / 10;
-}
 
 /** the longest name kept; logo names run to a few words */
 export const MAX_WORDS = 40;

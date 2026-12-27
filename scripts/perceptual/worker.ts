@@ -106,7 +106,7 @@ function extFor(b64: string): string {
 }
 
 type Claim = {
-  job: { id: string; imageBase64: string; mode?: "sketch" | "lineart" | null; words?: string | null; targetKm?: number | null } | null;
+  job: { id: string; imageBase64: string; mode?: "sketch" | "lineart" | null; words?: string | null } | null;
   flagUrl: string | null;
 };
 
@@ -255,7 +255,6 @@ async function geometryEngine(
   dir: string,
   lineart = false,
   words: string | null = null,
-  targetKm: number | null = null,
 ): Promise<EngineResult> {
   const out = path.join(dir, "geo");
   // --words: the name the sketch step read, for the short version's letters (the site keeps it to A-Z 0-9 & and spaces)
@@ -267,8 +266,6 @@ async function geometryEngine(
     "--text=keep",
     ...(lineart ? ["--lineart"] : []),
     ...(lineart && words ? [`--words=${words}`] : []),
-    // the runner asked for a specific distance (Dec 11); without it the engine goes for best quality at any length
-    ...(typeof targetKm === "number" && Number.isFinite(targetKm) ? [`--km=${targetKm}`] : []),
   ];
   const code = await run(PY, args, path.join(dir, "geo.log"), ROUTES_MAX_MS);
   const file = path.join(out, "routes.json");
@@ -299,12 +296,12 @@ async function geometryEngine(
 }
 
 /** one more route for a line drawing, from the second engine; null when it has none */
-async function extraRoute(img: string, dir: string, targetKm: number | null): Promise<Labeled | null> {
+async function extraRoute(img: string, dir: string): Promise<Labeled | null> {
   const out = path.join(dir, "bend");
   const t0 = Date.now();
   const code = await run(
     PY,
-    ["-u", "scripts/geometry/bend_job.py", img, out, ...(typeof targetKm === "number" && Number.isFinite(targetKm) ? [`--km=${targetKm}`] : [])],
+    ["-u", "scripts/geometry/bend_job.py", img, out],
     path.join(dir, "bend.log"),
     BEND_MAX_MS,
     { NODE_EXE: process.execPath },
@@ -365,8 +362,8 @@ async function work(job: NonNullable<Claim["job"]>): Promise<void> {
   }
   const lineart = job.mode === "lineart";
   const [{ code, routes, note, subject }, extra] = await Promise.all([
-    ENGINE === "old" ? oldEngine(img, dir) : geometryEngine(img, dir, lineart, job.words ?? null, job.targetKm ?? null),
-    BEND && ENGINE !== "old" && lineart ? extraRoute(img, dir, job.targetKm ?? null).catch(() => null) : null,
+    ENGINE === "old" ? oldEngine(img, dir) : geometryEngine(img, dir, lineart, job.words ?? null),
+    BEND && ENGINE !== "old" && lineart ? extraRoute(img, dir).catch(() => null) : null,
   ]);
   // beside the others, never in place of one
   if (extra) routes.push(extra);
