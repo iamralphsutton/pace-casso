@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { canShareGpx, saveFile, shareRouteFile } from "../lib/handOver";
 import type { RouteFileKind } from "../lib/routeFile";
-import { APP_NAME, deviceOf, SEND_APPS, sendPlan, type Device, type SendApp } from "../lib/sendSteps";
+import { afterSaving, APP_NAME, deviceOf, SEND_APPS, sendPlan, type Device, type SendApp } from "../lib/sendSteps";
 
 /** the app picked last time, so the next route is one tap */
 const LAST_APP = "pacecasso:send-app";
@@ -25,6 +25,8 @@ export default function SendRoute({ file, link = null, changed = false }: Props)
   const [device, setDevice] = useState<Device>("computer");
   const [app, setApp] = useState<SendApp | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  /** the file went to the phone's storage: say how it gets from there into the app */
+  const [next, setNext] = useState<string[] | null>(null);
   useEffect(() => {
     setDevice(deviceOf(navigator.userAgent, navigator.maxTouchPoints > 1));
     try {
@@ -38,6 +40,7 @@ export default function SendRoute({ file, link = null, changed = false }: Props)
   const choose = (a: SendApp) => {
     setApp(a);
     setDone(null);
+    setNext(null);
     try {
       localStorage.setItem(LAST_APP, a);
     } catch {
@@ -47,14 +50,18 @@ export default function SendRoute({ file, link = null, changed = false }: Props)
 
   const get = async (kind: RouteFileKind) => {
     const f = file(kind);
-    // an iPhone hands the file straight to the app; elsewhere it is downloaded
-    if (device === "iphone" && kind === "gpx" && canShareGpx()) {
+    setNext(null);
+    // a phone is asked for its share menu first; a browser that won't share a route saves it instead
+    if (device !== "computer" && canShareGpx()) {
       const how = await shareRouteFile(f);
-      setDone(how === "shared" ? "Sent!" : how === "saved" ? `Saved ${f.name}` : null);
+      setDone(how === "shared" ? "Sent!" : null);
+      if (how === "saved" && app) setNext(afterSaving(app, device));
       return;
     }
     saveFile(f);
-    setDone(`Downloading ${f.name}`);
+    const then = app ? afterSaving(app, device) : null;
+    setNext(then);
+    setDone(then ? null : `Downloading ${f.name}`);
   };
 
   const passLink = async () => {
@@ -119,6 +126,12 @@ export default function SendRoute({ file, link = null, changed = false }: Props)
           )}
           {!plan.file && link && changed ? <p className="mt-2 text-xs text-pace-muted">Your changes stay on this device. The link opens our version.</p> : null}
         </>
+      ) : null}
+      {next ? (
+        <div role="status" className="mt-3 rounded border-l-4 border-pace-yellow bg-pace-white px-3 py-2 leading-relaxed">
+          <p className="font-semibold">{next[0]}</p>
+          {next[1] ? <p className="mt-1 text-xs text-pace-muted">{next[1]}</p> : null}
+        </div>
       ) : null}
       {done ? (
         <p role="status" className="mt-2 break-words text-xs text-pace-muted">

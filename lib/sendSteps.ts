@@ -8,6 +8,9 @@ import type { RouteFileKind } from "./routeFile";
  *   open the app instead (Ralph's own test), so phones are sent to a computer.
  * - Garmin Connect on Android imports a GPX opened with it (Garmin forum
  *   users). Nothing confirms that for iPhone, so those go by computer too.
+ * - Chrome on Android shares no GPX, TCX or FIT from any website (a fixed list
+ *   in Chromium's ShareServiceImpl.java), so there the file is saved and
+ *   `afterSaving` says what to tap (Ralph, Dec 27: "it just downloaded the file").
  * - COROS and Suunto take a GPX on the phone (their support pages).
  */
 export const SEND_APPS = ["garmin", "strava", "coros", "suunto", "other"] as const;
@@ -29,7 +32,7 @@ export function sendPlan(app: SendApp, device: Device): SendPlan {
   const phone = device !== "computer";
   switch (app) {
     case "garmin":
-      if (device === "android") return { file: "gpx", steps: ["Get the file.", "Tap it when it's done and open it with Garmin Connect.", "Save it, then send it to your watch."] };
+      if (device === "android") return { file: "gpx", steps: ["Get the file.", "Open it with Garmin Connect.", "Save it, then send it to your watch."] };
       if (device === "iphone") return { file: null, go: "computer", steps: ["Garmin is easiest from a computer. Open this page there and pick Garmin."] };
       return { file: "tcx", steps: ["Get the file.", "On connect.garmin.com: Training, Courses, Import.", "Send it to your watch."] };
     case "strava":
@@ -44,6 +47,15 @@ export function sendPlan(app: SendApp, device: Device): SendPlan {
     case "other":
       return { file: "gpx", steps: ["Get the file.", "Open it with your running app. Most of them take GPX.", "On an Apple Watch you need an app that reads GPX."] };
   }
+}
+
+/** what to do once the file is on the phone; null on a computer, where the steps say it */
+export function afterSaving(app: SendApp, device: Device): string[] | null {
+  if (device === "computer") return null;
+  if (app === "suunto") return ["It's on your phone. Now open the Suunto app and import it from the map."];
+  const pick = app === "garmin" ? "Garmin Connect" : app === "coros" ? "the COROS app" : "your running app";
+  if (device === "iphone") return [`It's in your Files app. Tap it, hit share and pick ${pick}.`];
+  return [`It's on your phone. Tap Open in the download message, then pick ${pick}.`, "Message gone? Swipe down from the top of your screen and tap the file there."];
 }
 
 /** which steps to show; an iPad says it is a Mac, so touch decides */
