@@ -47,6 +47,9 @@ export default function RewardsPage() {
                 <strong>Garmin:</strong>{" "}open the run on connect.garmin.com, hit the gear and pick <strong>Export to GPX</strong>.
               </li>
               <li>
+                <strong>Runkeeper:</strong>{" "}on runkeeper.com, open <strong>Export Data</strong>{" "}and pick the day you ran. Send the GPX file.
+              </li>
+              <li>
                 <strong>Other apps:</strong>{" "}look for Export, then GPX or TCX.
               </li>
             </ul>

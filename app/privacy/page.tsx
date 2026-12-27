@@ -24,6 +24,9 @@ export default function PrivacyPage() {
             <strong className="text-pace-ink">Rewards.</strong>{" "}We check your run, then forget it. We keep scrambled fingerprints of the run (its start, finish and some points on the route) and of your email, so nobody claims twice. Not the recording, not the address.
           </p>
           <p className="mt-4 text-sm leading-relaxed text-pace-muted">
+            <strong className="text-pace-ink">Strava.</strong>{" "}Still testing. If you connect it, we list your latest runs so you can pick one, and check that one. Only you see them, and we don&apos;t keep them, put them on a profile or give them to anyone. We forget the connection within an hour, or as soon as you get your code. What stays is the scrambled fingerprints above. Changed your mind? Remove PaceCasso in your Strava settings under My Apps. Want the rest gone? Email <a href="mailto:hello@pacecasso.com" className="text-pace-blue underline underline-offset-2">hello@pacecasso.com</a> and we&apos;ll tell you when it&apos;s done. Strava may also note that you used it here.
+          </p>
+          <p className="mt-4 text-sm leading-relaxed text-pace-muted">
             <strong className="text-pace-ink">Profiles.</strong>{" "}We keep your name and, if you add them, your picture, email and city. For each run: the route, date, distance, time and any reward code, but not the recording. Also the drawings you save. One cookie keeps you signed in. Your face, fingerprint and PIN never leave your device. We only get a key that proves it&apos;s you.
           </p>
           {mailOn() ? (

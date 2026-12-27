@@ -7,6 +7,7 @@ import type { ClaimResult } from "../lib/rewards";
 import { packRun, readRunFile } from "../lib/runFile";
 import { kmAndMiles, runClock, runProblemText } from "../lib/runMessages";
 import type { LatLng } from "../lib/turnCues";
+import StravaRuns from "./StravaRuns";
 
 const Step5PreviewMap = dynamic(() => import("./Step5PreviewMap"), {
   ssr: false,
@@ -22,12 +23,16 @@ export type RewardCardData = {
 };
 
 /** onProfile: the run was also saved to the signed-in person's profile */
-type Answer = ClaimResult & { onProfile?: boolean };
+type Answer = ClaimResult & { onProfile?: boolean; /** Strava runs: the recording, for the map */ line?: LatLng[] };
 
 export default function RewardCard({ card }: { card: RewardCardData }) {
   const [routeId, setRouteId] = useState(card.routes[0].routeId);
   const [email, setEmail] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  /** a run picked from Strava instead of a file */
+  const [picked, setPicked] = useState<string | null>(null);
+  const [stravaGone, setStravaGone] = useState(0);
+  const [fromStrava, setFromStrava] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Answer | null>(null);
@@ -38,9 +43,29 @@ export default function RewardCard({ card }: { card: RewardCardData }) {
     setError(null);
     setResult(null);
     setLine(null);
-    if (!file) return setError("Choose your run file first.");
+    if (!file && !picked) return setError("Choose your run first.");
     setBusy(true);
     try {
+      if (picked) {
+        const res = await fetch("/api/strava", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ do: "claim", campaign: card.id, email, run: picked }),
+        }).catch(() => null);
+        const body = (await res?.json().catch(() => null)) as (Answer & { error?: string }) | null;
+        if (res?.status === 401 || body?.status === "code") {
+          setPicked(null);
+          setStravaGone((n) => n + 1);
+        }
+        if (!res?.ok || !body) throw new Error(body?.error ?? "Couldn't connect. Try again?");
+        setFromStrava(true);
+        setLine(body.line ?? null);
+        setResult(body);
+        setRouteId(body.routeId);
+        return;
+      }
+      if (!file) return;
+      setFromStrava(false);
       const run = await readRunFile(file);
       const res = await fetch("/api/rewards/claim", {
         method: "POST",
@@ -82,6 +107,14 @@ export default function RewardCard({ card }: { card: RewardCardData }) {
           void send();
         }}
       >
+        <StravaRuns
+          picked={picked}
+          onPick={(id) => {
+            setPicked(id);
+            setFile(null);
+          }}
+          gone={stravaGone}
+        />
         <div className="rounded-lg border-2 border-dashed border-pace-line p-5 text-center">
           <label htmlFor={`${card.id}-file`} className="pace-btn-primary inline-block cursor-pointer px-6 py-3 text-sm">
             {file ? "Choose another run" : "Choose your run"}
@@ -93,6 +126,7 @@ export default function RewardCard({ card }: { card: RewardCardData }) {
             className="sr-only"
             onChange={(e) => {
               setFile(e.target.files?.[0] ?? null);
+              setPicked(null);
               // so picking the same file again after a new export counts
               e.target.value = "";
             }}
@@ -136,13 +170,17 @@ export default function RewardCard({ card }: { card: RewardCardData }) {
                   {result.again ? "Here's your code again:" : card.live ? "Here's your code:" : "Here's your practice code:"}
                 </p>
                 <p className="mt-2 select-all font-mono text-2xl font-bold tracking-wider">{result.code}</p>
-                <p className="mt-2 text-sm">
-                  {result.onProfile ? "Saved to " : "Want to keep it? Make a profile, then send this run again: "}
-                  <Link href="/profile" className="text-pace-blue underline underline-offset-2">
-                    {result.onProfile ? "your profile" : "my profile"}
-                  </Link>
-                  .
-                </p>
+                {fromStrava ? (
+                  <p className="mt-2 text-sm">Save it somewhere safe. We&apos;ve let go of your Strava.</p>
+                ) : (
+                  <p className="mt-2 text-sm">
+                    {result.onProfile ? "Saved to " : "Want to keep it? Make a profile, then send this run again: "}
+                    <Link href="/profile" className="text-pace-blue underline underline-offset-2">
+                      {result.onProfile ? "your profile" : "my profile"}
+                    </Link>
+                    .
+                  </p>
+                )}
               </>
             ) : result.status === "run-used" ? (
               <p className="mt-2 text-sm">Someone already used this run. Send in your own!</p>
