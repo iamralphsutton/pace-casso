@@ -1,0 +1,25 @@
+import assert from "node:assert";
+import { APP_NAME, deviceOf, SEND_APPS, sendPlan, type Device } from "./sendSteps";
+
+const DEVICES: Device[] = ["computer", "android", "iphone"];
+for (const app of SEND_APPS) {
+  assert.ok(APP_NAME[app]);
+  for (const device of DEVICES) {
+    const plan = sendPlan(app, device);
+    assert.ok(plan.steps.length >= 1, `${app} on ${device} says what to do`);
+    // never sent to the device they are already holding
+    if (plan.file === null) assert.strictEqual(plan.go, device === "computer" ? "phone" : "computer", `${app} on ${device}`);
+  }
+}
+// strava.com on a phone opens the app and goes nowhere (Ralph, Dec 27)
+for (const phone of ["android", "iphone"] as const) assert.strictEqual(sendPlan("strava", phone).file, null);
+assert.ok(sendPlan("strava", "computer").steps.join(" ").includes("paid plan"));
+assert.strictEqual(sendPlan("garmin", "computer").file, "tcx", "the course file carries the turn alerts");
+assert.strictEqual(sendPlan("garmin", "android").file, "gpx");
+
+assert.strictEqual(deviceOf("Mozilla/5.0 (Linux; Android 15; Pixel 9) Chrome/141 Mobile", true), "android");
+assert.strictEqual(deviceOf("Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X)", true), "iphone");
+assert.strictEqual(deviceOf("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", true), "iphone", "an iPad");
+assert.strictEqual(deviceOf("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", false), "computer");
+assert.strictEqual(deviceOf("Mozilla/5.0 (Windows NT 10.0; Win64; x64)", true), "computer", "a touch laptop");
+console.log("sendSteps.test.ts OK");

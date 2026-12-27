@@ -66,7 +66,7 @@ export default function HowPage() {
             <StepCard
               num="1"
               title="Load the route"
-              body="GPX for Strava and most apps, Garmin file for Garmin. Some apps call out the turns, some don't, so try a short one first."
+              body="Hit Send to my watch or app and pick yours: Garmin, Strava, COROS, Suunto or another. Some call out the turns, some don't, so try a short one first."
             />
             <StepCard
               num="2"

@@ -7,9 +7,9 @@ import { packRun, readRunFile } from "../lib/runFile";
 import { kmAndMiles, runClock, runProblemText } from "../lib/runMessages";
 import { formatDistance } from "../lib/runnerProfile";
 import { editedPoints } from "../lib/editedRoutes";
-import { canShareGpx, saveFile, shareRouteFile } from "../lib/handOver";
 import { routeFile } from "../lib/routeFile";
 import PcrCard, { Avatar } from "./PcrCard";
+import SendRoute from "./SendRoute";
 import SharePcr from "./SharePcr";
 import ProfileForm, { type Details } from "./ProfileForm";
 
@@ -82,8 +82,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState<{ job: string; index: number } | null>(null);
   const [saveTitle, setSaveTitle] = useState("");
-  const [gpxShares, setGpxShares] = useState(false);
-  useEffect(() => setGpxShares(canShareGpx()), []);
+  const [sending, setSending] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [opening, setOpening] = useState<{ token: string; name: string; mine: boolean } | null>(null);
   const [myLink, setMyLink] = useState<string | null>(null);
@@ -511,17 +510,9 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
                   <span className="text-pace-muted">{formatDistance(r.km, "km")}</span>
                 </span>
                 <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <button type="button" className={ghost} onClick={() => saveFile(fileOf(r, "gpx"))}>
-                    Download GPX
+                  <button type="button" className={ghost} aria-expanded={sending === r.id} onClick={() => setSending(sending === r.id ? null : r.id)}>
+                    Send to my watch or app
                   </button>
-                  <button type="button" className={ghost} onClick={() => saveFile(fileOf(r, "tcx"))}>
-                    Garmin file
-                  </button>
-                  {gpxShares ? (
-                    <button type="button" className={ghost} onClick={() => void shareRouteFile(fileOf(r, "gpx"))}>
-                      Share GPX
-                    </button>
-                  ) : null}
                   <button
                     type="button"
                     disabled={busy}
@@ -537,6 +528,11 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
                     Remove
                   </button>
                 </span>
+                {sending === r.id ? (
+                  <div className="w-full">
+                    <SendRoute file={(kind) => fileOf(r, kind)} link="/profile" />
+                  </div>
+                ) : null}
               </li>
             ))}
           </ul>

@@ -6,10 +6,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { pickIndex, rankDrawRoutes, routesScored, RUNNABLE_KM, sortDrawRoutes, type DrawSort } from "../lib/drawRouteSort";
 import { formatDistance, formatDuration, useRunnerProfile, withMiles } from "../lib/runnerProfile";
-import { canShareGpx, handOver, onTouchScreen, saveFile, shareRouteFile } from "../lib/handOver";
+import { handOver, onTouchScreen } from "../lib/handOver";
 import { drawShareImage } from "../lib/shareImage";
 import { fileSlug, routeFile } from "../lib/routeFile";
 import { useEditedRoutes } from "../lib/editedRoutes";
+import SendRoute from "./SendRoute";
 import LineArtEditor, { type LineArtEditorHandle } from "./LineArtEditor";
 import WaitBar from "./WaitBar";
 
@@ -211,8 +212,6 @@ function resultsIntro(routes: Route[], starBest: boolean): string {
   return parts.join(" ");
 }
 
-const gpxOf = (route: Route, title: string) => routeFile(route.points, title, route.km, "gpx", undefined, `PaceCasso ${title.toLowerCase()}`);
-
 /**
  * The share picture: the upload beside its route, as a PNG (lib/handOver.ts).
  * Returns the file's name and what was done with it, or null if the picture
@@ -258,13 +257,13 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
   /** which of the worker's drawings is in the editor */
   const [choice, setChoice] = useState(0);
   const [sort, setSort] = useState<DrawSort>("best");
-  /** the file last saved (GPX or share picture), and the card (delivered index) it came from */
-  const [saved, setSaved] = useState<{ index: number; name: string; kind: "gpx" | "tcx" | "picture" | "shared"; phone: boolean } | null>(null);
+  /** the share picture last saved, and the card (delivered index) it came from */
+  const [saved, setSaved] = useState<{ index: number; name: string; kind: "picture" | "shared"; phone: boolean } | null>(null);
   /** routes this person changed, and the card being changed now */
   const [edited, keepEdit] = useEditedRoutes();
   const [editing, setEditing] = useState<{ index: number; title: string } | null>(null);
-  const [gpxShares, setGpxShares] = useState(false);
-  useEffect(() => setGpxShares(canShareGpx()), []);
+  /** the card whose "Send to my watch or app" steps are open */
+  const [sending, setSending] = useState<number | null>(null);
 
   useEffect(() => {
     setUploadThumb(jobId ? loadThumbnail(jobId) : null);
@@ -596,25 +595,24 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
                         </button>
                         <button
                           type="button"
-                          onClick={() => setSaved({ index, name: saveFile(gpxOf(r, title)), kind: "gpx", phone: onTouchScreen() })}
-                          className={`pace-btn-primary px-4 py-2 text-xs ${gpxShares ? "" : "max-sm:col-span-2"}`}
+                          aria-expanded={sending === index}
+                          onClick={() => {
+                            setSaved(null);
+                            setSending(sending === index ? null : index);
+                          }}
+                          className="pace-btn-primary px-4 py-2 text-xs max-sm:order-first max-sm:col-span-2"
                         >
-                          GPX
+                          Send to my watch or app
                         </button>
-                        {gpxShares ? (
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              const file = gpxOf(r, title);
-                              if ((await shareRouteFile(file)) === "saved") setSaved({ index, name: file.name, kind: "gpx", phone: onTouchScreen() });
-                            }}
-                            className="pace-btn-primary px-4 py-2 text-xs"
-                          >
-                            Share GPX
-                          </button>
-                        ) : null}
                       </div>
                     </div>
+                    {sending === index ? (
+                      <SendRoute
+                        file={(kind) => routeFile(r.points, title, r.km, kind, profile.paceSecPerKm, `PaceCasso ${title.toLowerCase()}`)}
+                        link={`/draw?job=${jobId}`}
+                        changed={Boolean(change)}
+                      />
+                    ) : null}
                     {r.points.length > 1 ? (
                       <p className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-pace-line px-4 py-2 text-xs text-pace-muted">
                         <span className="w-full lg:hidden">Use two fingers to move or zoom the map.</span>
@@ -647,31 +645,11 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
                           <>
                             <span className="font-semibold">Downloading {saved.name}</span> -{" "}
                             {saved.phone
-                              ? "tap it when it's done and pick your running app."
+                              ? "tap it when it's done."
                               : "it's in your Downloads."}
                           </>
                         )}{" "}
-                        {saved.kind === "gpx" ? (
-                          <>
-                            Now add it to your running app. In Strava: strava.com, My Routes, Create New Route, upload.{" "}
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setSaved({ index, name: saveFile(routeFile(r.points, title, r.km, "tcx", profile.paceSecPerKm, `PaceCasso ${title.toLowerCase()}`)), kind: "tcx", phone: onTouchScreen() })
-                              }
-                              className="pace-tap font-semibold text-pace-blue underline"
-                            >
-                              Got a Garmin? Get this one instead
-                            </button>
-                            .
-                          </>
-                        ) : saved.kind === "tcx" ? (
-                          "In Garmin Connect: Training, Courses, Import. Then send it to your watch."
-                        ) : saved.kind === "picture" ? (
-                          "Go show it off."
-                        ) : (
-                          ""
-                        )}
+                        {saved.kind === "picture" ? "Go show it off." : ""}
                         {saved.kind === "shared" || saved.phone
                           ? ""
                           : " No file? Your browser may be asking for permission, up by the address bar."}

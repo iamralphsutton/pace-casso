@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { canShareGpx, shareRouteFile } from "../lib/handOver";
+import SendRoute from "./SendRoute";
 import { tcxCourse } from "../lib/turnCues";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AnchorLocation, RouteLineString } from "./WorkflowController";
@@ -216,34 +216,14 @@ export default function Step5RouteComplete({
     noteExport("pacecasso-route.geojson");
   }, [route, safeTurnCues, exportMetadata, noteExport]);
 
-  const [gpxShares, setGpxShares] = useState(false);
-  useEffect(() => setGpxShares(canShareGpx()), []);
-
-  const shareGpx = useCallback(async () => {
-    const gpx = exportRouteToGpx(route, safeTurnCues, shouldAppendStreetLabel, exportMetadata);
-    const how = await shareRouteFile(
-      new File([gpx], "pacecasso-route.gpx", { type: "application/gpx+xml" }),
-    );
-    if (how === "saved") noteExport("pacecasso-route.gpx");
-  }, [route, safeTurnCues, exportMetadata, noteExport]);
-
-  const downloadGarmin = useCallback(() => {
-    triggerDownload(
-      "pacecasso-route.tcx",
-      "application/vnd.garmin.tcx+xml",
-      tcxCourse(routeLine, "PaceCasso", runnerProfile.paceSecPerKm),
-    );
-    noteExport("pacecasso-route.tcx");
-  }, [routeLine, runnerProfile.paceSecPerKm, noteExport]);
-
-  const downloadGpx = useCallback(() => {
-    triggerDownload(
-      "pacecasso-route.gpx",
-      "application/gpx+xml",
-      exportRouteToGpx(route, safeTurnCues, shouldAppendStreetLabel, exportMetadata),
-    );
-    noteExport("pacecasso-route.gpx");
-  }, [route, safeTurnCues, exportMetadata, noteExport]);
+  /** the route as a file: a Garmin course, or a GPX with the street names in its turns */
+  const routeAs = useCallback(
+    (kind: "gpx" | "tcx") =>
+      kind === "tcx"
+        ? new File([tcxCourse(routeLine, "PaceCasso", runnerProfile.paceSecPerKm)], "pacecasso-route.tcx", { type: "application/vnd.garmin.tcx+xml" })
+        : new File([exportRouteToGpx(route, safeTurnCues, shouldAppendStreetLabel, exportMetadata)], "pacecasso-route.gpx", { type: "application/gpx+xml" }),
+    [route, routeLine, safeTurnCues, exportMetadata, runnerProfile.paceSecPerKm],
+  );
 
   const downloadCueSheet = useCallback(() => {
     if (!safeTurnCues.length) return;
@@ -597,62 +577,14 @@ export default function Step5RouteComplete({
               ) : null}
 
               <span className="mt-2 font-bebas text-[11px] tracking-[0.12em] text-pace-muted">
-                Export
+                Send to my watch or app
               </span>
               <div className="flex flex-col gap-2">
-                {/* GPX is the hero: 90 %+ of users are sending this to a
-                    watch. Full-width primary button + clear subtitle removes
-                    the "which file do I use" guessing. */}
-                <button
-                  type="button"
-                  onClick={downloadGpx}
-                  disabled={pathVertices < 2}
-                  className="pace-toolbar-btn-primary flex flex-col items-start gap-0.5 px-3 py-2.5 text-left disabled:opacity-40"
-                  aria-label="Download GPX for your watch (Garmin, Coros, Apple Watch, Suunto)"
-                >
-                  <span className="flex w-full items-center justify-between gap-2">
-                    <span className="font-bebas text-sm tracking-[0.08em]">
-                      GPX — for your watch
-                    </span>
-                    <span className="font-bebas text-[10px] tracking-[0.14em] text-pace-ink/70">
-                      .gpx
-                    </span>
-                  </span>
-                  <span className="font-dm text-[11px] font-normal leading-snug text-pace-ink/75">
-                    Garmin · Coros · Apple Watch · Suunto · Strava
-                  </span>
-                </button>
-                {/* same choices as a gallery route (Ralph, Dec 26: straight to a running app) */}
-                <div className="flex flex-wrap gap-2">
-                  {gpxShares ? (
-                    <button
-                      type="button"
-                      onClick={() => void shareGpx()}
-                      disabled={pathVertices < 2}
-                      className="pace-toolbar-btn flex flex-1 flex-col items-start gap-0.5 px-3 py-2 text-left disabled:opacity-40"
-                    >
-                      <span className="font-bebas text-[12px] tracking-[0.08em]">
-                        Share GPX
-                      </span>
-                      <span className="font-dm text-[10px] font-normal leading-snug text-pace-muted">
-                        Send it to your running app
-                      </span>
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    onClick={downloadGarmin}
-                    disabled={pathVertices < 2}
-                    className="pace-toolbar-btn flex flex-1 flex-col items-start gap-0.5 px-3 py-2 text-left disabled:opacity-40"
-                  >
-                    <span className="font-bebas text-[12px] tracking-[0.08em]">
-                      Garmin file
-                    </span>
-                    <span className="font-dm text-[10px] font-normal leading-snug text-pace-muted">
-                      Turn alerts on the watch
-                    </span>
-                  </button>
-                </div>
+                {pathVertices >= 2 ? (
+                  <div className="overflow-hidden rounded-lg border border-pace-line">
+                    <SendRoute file={routeAs} />
+                  </div>
+                ) : null}
                 {exportHint ? (
                   <p
                     role="status"
@@ -748,28 +680,6 @@ export default function Step5RouteComplete({
                   {shareHint}
                 </p>
               ) : null}
-
-              <div className="mt-4 rounded-lg border border-pace-line bg-pace-panel/80 p-3">
-                <h3 className="font-bebas text-[11px] tracking-[0.12em] text-pace-yellow">
-                  Get this route on your watch
-                </h3>
-                <ul className="font-dm mt-2 list-disc space-y-1.5 pl-4 text-[11px] leading-relaxed text-pace-muted">
-                  <li>
-                    Tap <strong className="text-pace-ink">GPX</strong>.
-                  </li>
-                  <li>
-                    Open it in your watch app.
-                  </li>
-                  <li>
-                    Sync, start your run, follow the line.
-                  </li>
-                  <li>
-                    No turns on your wrist? Grab{" "}
-                    <strong className="text-pace-ink">Cues (.txt)</strong>{" "}for
-                    your phone.
-                  </li>
-                </ul>
-              </div>
             </div>
 
             {showArtControls && hasArt ? (

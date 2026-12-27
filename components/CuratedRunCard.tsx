@@ -8,8 +8,8 @@ import type { CuratedRun } from "../lib/curatedManhattanRuns";
 import type { CardReward } from "../lib/rewardCampaigns";
 import { formatDistance } from "../lib/distance";
 import { useEditedRoutes } from "../lib/editedRoutes";
-import { canShareGpx, saveFile, shareRouteFile } from "../lib/handOver";
 import { routeFile } from "../lib/routeFile";
+import SendRoute from "./SendRoute";
 
 const Step5PreviewMap = dynamic(() => import("./Step5PreviewMap"), {
   ssr: false,
@@ -30,7 +30,7 @@ const REWARD_LABEL: Record<CardReward["status"], string> = {
 
 /**
  * Gallery card for a curated run. Clicking opens an interactive map preview
- * of the actual route — the GPX download lives inside the preview, so nobody
+ * of the actual route — sending it to a watch or app lives inside the preview, so nobody
  * gets a surprise download from a single click.
  */
 export default function CuratedRunCard({ run, reward }: { run: CuratedRun; reward?: CardReward }) {
@@ -39,14 +39,11 @@ export default function CuratedRunCard({ run, reward }: { run: CuratedRun; rewar
   /** this person's own version of the route, when they changed it */
   const [edited, keepEdit] = useEditedRoutes();
   const [editing, setEditing] = useState(false);
-  const [gpxShares, setGpxShares] = useState(false);
-  useEffect(() => setGpxShares(canShareGpx()), []);
+  const [sending, setSending] = useState(false);
   const mine = edited(run.id);
   const file = (kind: "gpx" | "tcx") => routeFile(mine?.points ?? run.coords, run.title, mine?.km ?? run.distanceKm, kind);
   // the older routes carry their distance inside `area`: "Midtown · 16.4 km, one continuous line"
   const facts = `${run.area.replace(/ · [\d.]+ km, one continuous line$/, "")} · ${formatDistance(run.distanceKm, "km")}`;
-
-  const gpxButton = `pace-btn-primary px-5 py-2 text-xs ${gpxShares ? "" : "max-sm:col-span-2"}`;
 
   const close = useCallback(() => setOpen(false), []);
 
@@ -140,8 +137,9 @@ export default function CuratedRunCard({ run, reward }: { run: CuratedRun; rewar
                 ×
               </button>
             </div>
-            <div className="h-[min(55dvh,460px)] min-h-[320px] p-3">
+            <div className={`p-3 ${sending ? "hidden h-[38dvh] min-h-[304px] shrink-0 [@media(min-width:640px)_and_(min-height:780px)]:block" : "h-[min(55dvh,460px)] min-h-[320px]"}`}>
               <Step5PreviewMap
+                key={sending ? "small" : "full"} // a map that was hidden comes back blank, so draw it again
                 routeLine={mine?.points ?? run.coords}
                 originalArt={[]}
                 showOriginalArt={false}
@@ -149,6 +147,12 @@ export default function CuratedRunCard({ run, reward }: { run: CuratedRun; rewar
                 showEndpoints={run.fromDraw || Boolean(mine)}
               />
             </div>
+            {/* the steps take the map's place on a small or short screen, so they are never below the fold */}
+            {sending ? (
+              <div className="min-h-0 overflow-y-auto">
+                <SendRoute file={file} link={`${run.brand ? "/branded" : "/gallery"}#${run.id}`} changed={Boolean(mine)} />
+              </div>
+            ) : null}
             <div className="flex flex-wrap items-center justify-between gap-3 overflow-y-auto border-t border-pace-line px-4 py-3">
               <p className="text-xs text-pace-muted">
                 {!reward ? (
@@ -172,32 +176,12 @@ export default function CuratedRunCard({ run, reward }: { run: CuratedRun; rewar
               </p>
               {/* two by two on a phone, one row beside the text on anything wider */}
               <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
-                <button type="button" onClick={() => setEditing(true)} className="pace-btn-ghost pace-btn-ghost--sm">
+                <button type="button" onClick={() => setEditing(true)} className="pace-btn-ghost pace-btn-ghost--sm max-sm:col-span-2">
                   Edit route
                 </button>
-                {mine ? (
-                  <button type="button" onClick={() => saveFile(file("tcx"))} className="pace-btn-ghost pace-btn-ghost--sm">
-                    Garmin file
-                  </button>
-                ) : (
-                  <a href={`/api/curated-gpx/${run.id}?for=garmin`} download className="pace-btn-ghost pace-btn-ghost--sm">
-                    Garmin file
-                  </a>
-                )}
-                {mine ? (
-                  <button type="button" onClick={() => saveFile(file("gpx"))} className={gpxButton}>
-                    Download GPX
-                  </button>
-                ) : (
-                  <a href={`/api/curated-gpx/${run.id}`} download className={gpxButton}>
-                    Download GPX
-                  </a>
-                )}
-                {gpxShares ? (
-                  <button type="button" onClick={() => void shareRouteFile(file("gpx"))} className="pace-btn-primary px-5 py-2 text-xs">
-                    Share GPX
-                  </button>
-                ) : null}
+                <button type="button" aria-expanded={sending} onClick={() => setSending((v) => !v)} className="pace-btn-primary px-4 py-2 text-xs max-sm:order-first max-sm:col-span-2">
+                  {sending ? "Hide the steps" : "Send to my watch or app"}
+                </button>
               </div>
             </div>
           </div>

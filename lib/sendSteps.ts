@@ -1,0 +1,54 @@
+import type { RouteFileKind } from "./routeFile";
+
+/**
+ * How a route gets onto each watch or app, from the device in the person's
+ * hand (Dec 27). Checked that day:
+ * - Strava takes a GPX as a route on its website only, and routes need the
+ *   paid plan (support.strava.com, Sept 2026). In a phone's browser its links
+ *   open the app instead (Ralph's own test), so phones are sent to a computer.
+ * - Garmin Connect on Android imports a GPX opened with it (Garmin forum
+ *   users). Nothing confirms that for iPhone, so those go by computer too.
+ * - COROS and Suunto take a GPX on the phone (their support pages).
+ */
+export const SEND_APPS = ["garmin", "strava", "coros", "suunto", "other"] as const;
+export type SendApp = (typeof SEND_APPS)[number];
+export type Device = "computer" | "android" | "iphone";
+
+export const APP_NAME: Record<SendApp, string> = {
+  garmin: "Garmin",
+  strava: "Strava",
+  coros: "COROS",
+  suunto: "Suunto",
+  other: "Something else",
+};
+
+/** file: what to download here; null = this app needs the other device (`go`) */
+export type SendPlan = { file: RouteFileKind; steps: string[] } | { file: null; go: "computer" | "phone"; steps: string[] };
+
+export function sendPlan(app: SendApp, device: Device): SendPlan {
+  const phone = device !== "computer";
+  switch (app) {
+    case "garmin":
+      if (device === "android") return { file: "gpx", steps: ["Get the file.", "Tap it when it's done and open it with Garmin Connect.", "Save it, then send it to your watch."] };
+      if (device === "iphone") return { file: null, go: "computer", steps: ["Garmin is easiest from a computer. Open this page there and pick Garmin."] };
+      return { file: "tcx", steps: ["Get the file.", "On connect.garmin.com: Training, Courses, Import.", "Send it to your watch."] };
+    case "strava":
+      if (phone) return { file: null, go: "computer", steps: ["Strava only takes routes on its website, and only on the paid plan.", "Open this page on a computer and pick Strava."] };
+      return { file: "gpx", steps: ["Get the file.", "On strava.com: Dashboard, My Routes, Create New Route, then the upload button.", "Save it. It shows up in the app. Strava only does routes on the paid plan."] };
+    case "coros":
+      if (!phone) return { file: null, go: "phone", steps: ["COROS works from your phone. Open this page there and pick COROS."] };
+      return { file: "gpx", steps: ["Get the file.", "Open it with the COROS app and tap Save.", "Sync it to your watch."] };
+    case "suunto":
+      if (!phone) return { file: null, go: "phone", steps: ["Suunto works from your phone. Open this page there and pick Suunto."] };
+      return { file: "gpx", steps: ["Get the file.", "In the Suunto app, open the map, tap + and pick Import route.", "Choose the file, save it, and sync your watch."] };
+    case "other":
+      return { file: "gpx", steps: ["Get the file.", "Open it with your running app. Most of them take GPX.", "On an Apple Watch you need an app that reads GPX."] };
+  }
+}
+
+/** which steps to show; an iPad says it is a Mac, so touch decides */
+export function deviceOf(userAgent: string, touch: boolean): Device {
+  if (/android/i.test(userAgent)) return "android";
+  if (/iphone|ipad|ipod/i.test(userAgent) || (touch && /macintosh/i.test(userAgent))) return "iphone";
+  return "computer";
+}

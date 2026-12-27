@@ -53,13 +53,13 @@ export default function HelpPage() {
 
           <Section title="How do I get it on my phone or watch?">
             <p>
-              Strava: get the <strong className="text-pace-ink">GPX</strong>, then on strava.com go to My Routes, Create New Route, upload.
+              Hit <strong className="text-pace-ink">Send to my watch or app</strong>{" "}and pick yours. You get the right file and what to do with it.
             </p>
             <p className="mt-2">
-              Garmin: get the <strong className="text-pace-ink">Garmin file</strong>, then in Garmin Connect go to Training, Courses, Import.
+              Garmin and Strava work from a computer. COROS and Suunto work from your phone. Garmin works on Android too.
             </p>
             <p className="mt-2">
-              On a phone, <strong className="text-pace-ink">Share GPX</strong>{" "}sends it straight to your app. App not listed? Save to Files and open it from there.
+              Strava only does routes on its paid plan. That&apos;s them, not us.
             </p>
           </Section>
 
