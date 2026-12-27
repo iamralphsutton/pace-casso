@@ -59,10 +59,10 @@ export default function RewardsPage() {
             .
           </p>
           <p className="mt-10 border-t border-pace-line pt-6 text-sm text-pace-muted">
-            Want people running your logo? Email{" "}
-            <a href="mailto:hello@pacecasso.com" className="text-pace-blue underline underline-offset-2">
-              hello@pacecasso.com
-            </a>
+            Want people running your logo?{" "}
+            <Link href="/sponsors" className="text-pace-blue underline underline-offset-2">
+              Become a sponsor
+            </Link>
             .
           </p>
         </div>

@@ -5,6 +5,7 @@ const PAGES = [
   ["/gallery", "Gallery"],
   ["/how", "How it works"],
   ["/community", "Community"],
+  ["/sponsors", "Sponsors"],
   ["/help", "Help"],
   ["/privacy", "Privacy"],
   ["/contact", "Contact"],

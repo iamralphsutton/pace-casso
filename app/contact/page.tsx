@@ -1,3 +1,4 @@
+import Link from "next/link";
 import MarketingNav from "../../components/MarketingNav";
 import SiteFooter from "../../components/SiteFooter";
 import { SOCIAL_LINKS } from "../../lib/siteConfig";
@@ -12,13 +13,19 @@ export default function ContactPage() {
             Contact
           </h1>
           <p className="mt-4 text-sm leading-relaxed text-pace-muted">
-            Questions, ideas, want your logo on here? Say hi:{" "}
+            Questions, ideas? Say hi:{" "}
             <a
               href="mailto:hello@pacecasso.com"
               className="font-semibold text-pace-blue underline-offset-2 hover:underline"
             >
               hello@pacecasso.com
             </a>
+          </p>
+          <p className="mt-3 text-sm leading-relaxed text-pace-muted">
+            Want people running your logo?{" "}
+            <Link href="/sponsors" className="font-semibold text-pace-blue underline-offset-2 hover:underline">
+              Become a sponsor
+            </Link>
           </p>
           <p className="mt-3 text-sm leading-relaxed text-pace-muted">
             Follow along:{" "}
