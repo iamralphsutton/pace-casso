@@ -340,7 +340,8 @@ async function work(job: NonNullable<Claim["job"]>): Promise<void> {
       SKETCH_MAX_MS,
     );
     const dataUrl = (f: string) => `data:image/png;base64,${readFileSync(f).toString("base64")}`;
-    const lineArt = existsSync(png) ? dataUrl(png) : null;
+    /** the drawing the person starts with */
+    let lineArt = existsSync(png) ? dataUrl(png) : null;
     // a second drawing to choose from, when simplify.py made one (Nov 11): the
     // bold shape beside the detailed one, whichever kept the picture first
     // and a third with the person in the logo redrawn (people.py, Dec 25)
@@ -348,13 +349,19 @@ async function work(job: NonNullable<Claim["job"]>): Promise<void> {
     // the name it read off the upload; the page sends it back with the touched-up drawing
     const wordsFile = path.join(dir, "lineart.words.txt");
     const words = existsSync(wordsFile) ? readFileSync(wordsFile, "utf8").trim() || null : null;
-    // one more, last: a single line per stroke, for the second engine (no lettering in it, so not for word logos)
+    let lineArts = lineArt ? [lineArt, ...more.map(dataUrl)] : [];
+    // one line per stroke (oneline.py; no lettering in it, so not for word logos). It goes first,
+    // or the drawing that says the same does: simplify.py's first one can miss the eyes, or most of the logo
     if (BEND && lineArt && !words) {
       const one = path.join(dir, "oneline.png");
       await run(PY, ["-u", "scripts/geometry/oneline.py", img, one, `--not=${[png, ...more].join(",")}`], path.join(dir, "oneline.log"), ONELINE_MAX_MS);
-      if (existsSync(one)) more.push(one);
+      const twin = existsSync(`${one}.same.txt`) ? path.join(dir, path.basename(readFileSync(`${one}.same.txt`, "utf8").trim())) : null;
+      const best = existsSync(one) ? dataUrl(one) : twin && existsSync(twin) ? dataUrl(twin) : null;
+      if (best) {
+        lineArt = best;
+        lineArts = [best, ...lineArts.filter((a) => a !== best)];
+      }
     }
-    const lineArts = lineArt ? [lineArt, ...more.map(dataUrl)] : [];
     // wording it read but did not draw (small print, a name past one row); the page says so
     const leftFile = path.join(dir, "lineart.left.txt");
     const left = existsSync(leftFile) ? readFileSync(leftFile, "utf8").trim() || null : null;

@@ -4,8 +4,9 @@ white gap between two parts into a line, and makes eyes big enough to plot.
 
   python oneline.py <upload> <out.png> [--not=other.png,other2.png]
 
-Writes nothing when the picture is a photo, or when the drawing says the same
-as one of --not. Offered as one more drawing beside simplify.py's.
+Writes nothing when the picture is a photo. When the drawing says the same as
+one of --not, <out>.same.txt names that file instead. Shown first, before
+simplify.py's drawings (Dec 27).
 """
 import os,sys
 import numpy as np, cv2
@@ -156,8 +157,11 @@ def main():
     if not st or len(st)>MAX_LINES or L>MAX_BLOCKS: print("too much for the streets, left out"); return
     A=np.vstack(st); c=(A.min(0)+A.max(0))/2; k=Z.HI*.92/(A.max(0)-A.min(0)).max()
     tmp=out+".tmp.png"; Z.render([((x-c)*k+Z.HI/2)[:,::-1] for x in st]).save(tmp)
-    if any(o and os.path.exists(o) and same(Z.masks_of(tmp)[0],Z.masks_of(o)[0]) for o in others):
-        os.remove(tmp); print("the same as a drawing already there"); return
+    twin=next((o for o in others if o and os.path.exists(o) and same(Z.masks_of(tmp)[0],Z.masks_of(o)[0])),None)
+    if twin:
+        os.remove(tmp); print("the same as",os.path.basename(twin))
+        with open(out+".same.txt","w") as f: f.write(os.path.basename(twin))
+        return
     os.replace(tmp,out); print("drawn")
 
 
