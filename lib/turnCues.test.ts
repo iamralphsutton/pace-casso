@@ -92,3 +92,16 @@ assert.ok(Math.abs(alongMeters(path([[0, 0], [300, 0]]))[30] - 300) < 1);
 }
 
 console.log("turnCues tests passed");
+
+// crossing to the other pavement and carrying on is not a turn (Ralph, Dec 27: more markers than turns)
+assert.deepStrictEqual(kinds(path([[0, 0], [200, 0], [200, 20], [400, 20]])), []);
+// one corner cut in two is one turn, told where it starts
+{
+  const cues = turnCues(path([[0, 0], [200, 0], [214, 14], [214, 200]]));
+  assert.deepStrictEqual(cues.map((c) => c.kind), ["left"]);
+  assert.ok(Math.abs(cues[0].atM - 200) <= 2);
+}
+// left and left again across a street is a turn around
+assert.deepStrictEqual(kinds(path([[0, 0], [200, 0], [200, 20], [0, 20]])), ["u-turn"]);
+
+console.log("same-place turns passed");

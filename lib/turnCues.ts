@@ -38,6 +38,8 @@ const LOOK_M = 18;
 const MIN_TURN_DEG = 35;
 /** side steps smaller than this are kerbs and crossings, not part of the route's shape */
 const STRAIGHT_M = 9;
+/** turns closer together than this are one place to a runner: crossing to the other pavement, or a corner cut in two */
+const SAME_PLACE_M = 25;
 const BEAR_DEG = 60;
 const UTURN_DEG = 150;
 
@@ -168,12 +170,35 @@ export function turnCues(input: LatLng[]): TurnCue[] {
   }
   flush();
 
-  return picked.map((i, k) => {
-    const a = angle[i];
+  // Turns at the same place are told as one (Ralph, Dec 27: more markers than
+  // turns). What counts is the way the runner goes in and the way they come
+  // out: the same way is a crossing and needs no cue, a new way is one turn.
+  const heading = (from: number[], to: number[]) => Math.atan2(to[1] - from[1], to[0] - from[0]);
+  const turns: { i: number; a: number }[] = [];
+  for (let k = 0; k < picked.length; ) {
+    let end = k;
+    while (end + 1 < picked.length && d[picked[end + 1]] - d[picked[k]] <= SAME_PLACE_M) end++;
+    const first = picked[k];
+    const last = picked[end];
+    if (end === k) turns.push({ i: first, a: angle[first] });
+    else {
+      const into = heading(pointAt(d[first] - LOOK_M, first - 1), xy[first]);
+      const out = heading(xy[last], pointAt(d[last] + LOOK_M, last));
+      const spun = picked.slice(k, end + 1).reduce((sum, i) => sum + angle[i], 0);
+      let a = ((out - into) * 180) / Math.PI;
+      a -= 360 * Math.round(a / 360);
+      // left and left again is a turn around by the left
+      if (Math.abs(a) > 170 && Math.sign(a) !== Math.sign(spun)) a = -a;
+      if (Math.abs(a) >= MIN_TURN_DEG) turns.push({ i: first, a });
+    }
+    k = end + 1;
+  }
+
+  return turns.map(({ i, a }, k) => {
     const mag = Math.abs(a);
     const kind: TurnKind =
       mag >= UTURN_DEG ? "u-turn" : mag < BEAR_DEG ? (a > 0 ? "bear-left" : "bear-right") : a > 0 ? "left" : "right";
-    const next = k + 1 < picked.length ? d[picked[k + 1]] : total;
+    const next = k + 1 < turns.length ? d[turns[k + 1].i] : total;
     return {
       index: kept[i],
       lat: pts[i][0],
