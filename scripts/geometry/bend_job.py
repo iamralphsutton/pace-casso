@@ -1,9 +1,9 @@
-"""One more route for a /draw job, from bend.py, beside the ones draw_job.py makes.
+"""Up to two more routes for a /draw job, from bend.py, beside the ones draw_job.py makes.
 
-  python bend_job.py <lineart.png> <outdir> [--km=N]   -> <outdir>/bend.json
+  python bend_job.py <lineart.png> <outdir>   -> <outdir>/bend.json
 
-{ "routes": [{km, points:[[lat,lng],...], score}] }: one route, or none. The
-score is eye.py's, the same scale draw_job.py ranks its picture versions on.
+{ "routes": [{km, points:[[lat,lng],...], score}] }: the best of 20 to 27 km and
+the best of 12.5 to 17.5 km. The score is eye.py's, the same scale draw_job.py ranks its picture versions on.
 Drawings with lettering are left to draw_job.py. Written after the search and
 again after the polish, so a run stopped half way still leaves a route.
 """
@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bend as B
 import city as C
 
-KM_LO, KM_HI = 15.0, 27.0     # the usual run
+BANDS = ((20.0, 27.0), (12.5, 17.5))   # a long one and a short one, km
 JOINS = 1.22                  # a route is about this much longer than its drawing
 NODE = os.environ.get("NODE_EXE", "C:/Users/ralph/node-portable/node-v22.12.0-win-x64/node")
 
@@ -28,45 +28,52 @@ def trace(strokes, seats, out, pool, chunk):
     return sorted(r, key=lambda x: -x["score"])
 
 
-def write(strokes, found, lo, hi, out):
+def pick(strokes, found, lo, hi):
     """the best one whose length, after shorten(), is in range"""
     import eye
-    for x in found[:25]:
+    n = 0
+    for x in found:
+        if not lo * .8 <= x["km"] <= hi * 1.35: continue      # shorten() takes off up to a quarter
+        n += 1
+        if n > 25: break
         route = B.shorten(x["route"]); km = round(C.plen(route) / 1000, 1)
         if not lo <= km <= hi: continue
         s = float(np.clip(eye.likeness(eye.drawing(strokes), np.array(route), x["seat"]), 0, 1))
-        tmp = os.path.join(out, "bend.json.tmp")
-        with open(tmp, "w") as f:
-            json.dump({"routes": [{"km": km, "score": round(s, 3), "points": [[float(C.lat[n]), float(C.lng[n])] for n in route]}]}, f)
-        os.replace(tmp, os.path.join(out, "bend.json"))
-        return km, s
+        return {"km": km, "score": round(s, 3), "fit": round(x["score"], 3), "points": [[float(C.lat[n]), float(C.lng[n])] for n in route]}
     return None
+
+
+def write(strokes, found, out):
+    routes = [r for r in (pick(strokes, found, *b) for b in BANDS) if r]
+    tmp = os.path.join(out, "bend.json.tmp")
+    with open(tmp, "w") as f: json.dump({"routes": routes}, f)
+    os.replace(tmp, os.path.join(out, "bend.json"))
+    return [(r["km"], r["score"], r["fit"]) for r in routes]
 
 
 def main():
     import oneline, simplify as Z
     src, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
-    ask = next((float(a.split("=", 1)[1]) for a in sys.argv[3:] if a.startswith("--km=")), None)
-    lo, hi = (KM_LO, KM_HI) if ask is None else (ask - max(1.5, .12 * ask), ask + max(1.5, .12 * ask))
     mask, letters = Z.masks_of(src)
     if letters.sum() > .05 * mask.sum(): print("lettering: left to draw_job.py"); return
     strokes = oneline.of_lineart(mask); t = time.time()
     if not strokes: print("no lines"); return
     L = sum(np.hypot(*np.diff(s, axis=0).T).sum() for s in strokes)
-    Hs = (lo * 1000 / JOINS / L, hi * 1000 / JOINS / L)
-    print(f"{len(strokes)} lines, half-size {Hs[0]:.0f} to {Hs[1]:.0f} m")
     with Pool(6) as pool:
-        seats = B.search(strokes, Hs, bend=.08)
+        seats = []
+        for lo, hi in BANDS: seats += B.search(strokes, (lo * 1000 / JOINS / L, hi * 1000 / JOINS / L), bend=.08)
         found = trace(strokes, seats, out, pool, 1)
-        print(f"search {time.time() - t:.0f} s:", write(strokes, found, 0 if ask is None else lo, hi, out), flush=True)
-        if not found: return
-        near = [[*x["pl"][:3], math.radians(x["pl"][3]), x["pl"][4]] for x in found[:3]]
-        rng = (min(x[2] for x in near) * .8, max(x[2] for x in near) * 1.25); seats = []
-        for seed, b in enumerate((.04, .08, .128)):
-            seats += B.search(strokes, rng, near=near, nseat=600_000, keep=1500, ntop=70, bend=b, apart=.012, seed=seed, rot=12)
-        found = sorted(found + trace(strokes, seats, out, pool, 4), key=lambda x: -x["score"])
-        print(f"polish {time.time() - t:.0f} s:", write(strokes, found, 0 if ask is None else lo, hi, out))
+        print(f"search {time.time() - t:.0f} s:", write(strokes, found, out), flush=True)
+        seats = []
+        for lo, hi in BANDS:
+            near = [[*x["pl"][:3], math.radians(x["pl"][3]), x["pl"][4]] for x in found if lo * .9 <= x["km"] <= hi * 1.2][:3]
+            if not near: continue
+            rng = (min(x[2] for x in near) * .85, max(x[2] for x in near) * 1.15)
+            for seed, b in enumerate((.04, .08, .128)):
+                seats += B.search(strokes, rng, near=near, nseat=600_000, keep=1500, ntop=45, bend=b, apart=.012, seed=seed, rot=12)
+        found = sorted(found + (trace(strokes, seats, out, pool, 4) if seats else []), key=lambda x: -x["score"])
+        print(f"polish {time.time() - t:.0f} s:", write(strokes, found, out), flush=True)
 
 
 if __name__ == "__main__":

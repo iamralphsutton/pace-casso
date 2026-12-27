@@ -10,7 +10,7 @@ assert.strictEqual(cleaned[0]!.km, 12.3);
 assert.strictEqual(cleaned[0]!.points.length, 2, "the London point is dropped");
 assert.deepStrictEqual(cleanRoutes("nope"), [], "non-array -> empty");
 assert.deepStrictEqual(cleanRoutes([{ km: 1, points: [inside] }]), [], "a one-point route is not a route");
-assert.strictEqual(cleanRoutes(Array(8).fill({ km: 1, points: [inside, inside] })).length, 6, "at most six versions");
+assert.strictEqual(cleanRoutes(Array(8).fill({ km: 1, points: [inside, inside] })).length, 5, "at most five versions");
 const labeled = cleanRoutes([
   { km: 1, points: [inside, inside], label: "pick" },
   { km: 1, points: [inside, inside], label: "short" },
@@ -69,8 +69,10 @@ const lettered = cleanRoutes([
 assert.deepStrictEqual(lettered.map((r) => [r.label, r.text]), [["initials", "TW"], ["initials", undefined], ["mark", undefined]]);
 
 
-// the second engine's route (Dec 27) is a sixth, beside the five, and keeps its label
-const six = cleanRoutes(Array.from({ length: 9 }, (_, i) => ({ km: 20, points: [inside, inside], score: 0.7, ...(i === 5 ? { label: "new" } : {}) })));
-assert.deepStrictEqual(six.map((r) => r.label), [undefined, undefined, undefined, undefined, undefined, "new"]);
+// the second engine's routes (Dec 27) keep their label, which the ranking needs
+assert.deepStrictEqual(
+  cleanRoutes([{ km: 20, points: [inside, inside], score: 0.7, label: "new" }, { km: 30, points: [inside, inside], score: 0.8 }]).map((r) => r.label),
+  ["new", undefined],
+);
 
 console.log("drawJob.test.ts OK");

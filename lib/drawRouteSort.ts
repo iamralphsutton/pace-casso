@@ -20,12 +20,19 @@ export type RankedRoute<R> = {
 type Sortable = { km: number; score?: number; label?: string };
 
 /**
- * The second engine's route (Dec 27) is an extra beside the others. The match
- * score marks it down for bending the drawing to the streets: on 10 logos it
- * put that route behind on 9, where blind reviewers preferred it on 6. So it
- * takes no part in the ranking or the star; it is shown right after the star.
+ * How good a route looks, for ordering (Dec 27). With routes from both engines
+ * on the page the match score alone will not do: it marks the second engine's
+ * routes ("new") down for bending the drawing to the streets, and it is a
+ * little kind to short ones. Two blind AI reviewers rated all 55 routes of 8
+ * logos; with this the starred route's rating went from 6.5 to 6.9 of 10, and
+ * the order agreed with theirs better (0.50 -> 0.63). Over 27 km, longer earns nothing.
  */
-const isExtra = (r: Sortable) => r.label === "new";
+const NEW_BONUS = 0.18;
+const LENGTH_WEIGHT = 0.1;
+const LENGTH_CAP_KM = 27;
+function looks(r: Sortable): number {
+  return (r.score ?? 0) + (r.label === "new" ? NEW_BONUS : 0) + LENGTH_WEIGHT * Math.log(Math.min(Math.max(r.km, 1), LENGTH_CAP_KM) / LENGTH_CAP_KM);
+}
 
 /** true when every route carries a match score (jobs since Nov 9) */
 export function routesScored(routes: Sortable[]): boolean {
@@ -36,7 +43,9 @@ export function routesScored(routes: Sortable[]): boolean {
 export function rankDrawRoutes<R extends Sortable>(routes: R[]): RankedRoute<R>[] {
   const order = routes.map((route, index) => ({ route, index }));
   if (routesScored(routes)) {
-    order.sort((a, b) => Number(isExtra(a.route)) - Number(isExtra(b.route)) || (b.route.score ?? 0) - (a.route.score ?? 0) || a.index - b.index);
+    // one engine only (word logos, older jobs): its own match score, as before
+    const value = routes.some((r) => r.label === "new") ? looks : (r: Sortable) => r.score ?? 0;
+    order.sort((a, b) => value(b.route) - value(a.route) || a.index - b.index);
   }
   return order.map((o, rank) => ({ ...o, rank }));
 }
@@ -57,13 +66,12 @@ export function pickIndex<R extends Sortable>(ranked: RankedRoute<R>[], starBest
   // starBest (Dec 11): the runner chose "best quality" or a distance of their own,
   // so the star is simply the best match; the 25 km rule is for jobs with no choice
   if (starBest) return byRank[0].index;
-  return (byRank.find((r) => r.route.km <= RUNNABLE_KM && !isExtra(r.route)) ?? byRank[0]).index;
+  return (byRank.find((r) => r.route.km <= RUNNABLE_KM) ?? byRank[0]).index;
 }
 
 /**
  * The ranked routes in the order the page shows them; distance = shortest
- * first. `first` (the starred version's index) leads the best-match order,
- * and the second engine's route comes right after it.
+ * first. `first` (the starred version's index) leads the best-match order.
  */
 export function sortDrawRoutes<R extends Sortable>(
   ranked: RankedRoute<R>[],
@@ -71,7 +79,7 @@ export function sortDrawRoutes<R extends Sortable>(
   first: number | null = null,
 ): RankedRoute<R>[] {
   if (mode === "best") {
-    return [...ranked].sort((a, b) => Number(b.index === first) - Number(a.index === first) || Number(isExtra(b.route)) - Number(isExtra(a.route)) || a.rank - b.rank);
+    return [...ranked].sort((a, b) => Number(b.index === first) - Number(a.index === first) || a.rank - b.rank);
   }
   return [...ranked].sort((a, b) => a.route.km - b.route.km || a.rank - b.rank);
 }

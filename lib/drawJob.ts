@@ -35,8 +35,8 @@ export type DrawRoute = {
 
 export type DrawLabel = "pick" | "short" | "alt" | "mark" | "initials" | "letters" | "new";
 const LABELS: DrawLabel[] = ["pick", "short", "alt", "mark", "initials", "letters", "new"];
-/** the page shows up to six versions (five, and one from the second engine since Dec 27), sortable by best match or by distance */
-export const MAX_DRAW_ROUTES = 6;
+/** the page shows the best five versions, from both engines (Ralph, Dec 27: "the top 5"), sortable by best match or by distance */
+export const MAX_DRAW_ROUTES = 5;
 
 /**
  * sketch = turn the upload into the simple line drawing (simplify.py) for the

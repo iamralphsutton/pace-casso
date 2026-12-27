@@ -59,14 +59,24 @@ assert.strictEqual(pickIndex(rankDrawRoutes([{ km: 40, score: 0.7 }, { km: 30, s
 assert.strictEqual(pickIndex(rankDrawRoutes(old)), null, "older jobs star their own pick");
 assert.strictEqual(pickIndex([]), null);
 
-// the second engine's route: never ranked, never starred, shown right after the star
-const extra = rankDrawRoutes([{ km: 40, score: 0.7 }, { km: 22, score: 0.6 }, { km: 21, score: 0.99, label: "new" }]);
-assert.deepStrictEqual(extra.map((r) => r.index), [0, 1, 2], "last in the ranking whatever its score");
-assert.strictEqual(pickIndex(extra), 1);
-assert.strictEqual(pickIndex(extra, true), 0);
-assert.deepStrictEqual(sortDrawRoutes(extra, "best", 0).map((r) => r.index), [0, 2, 1], "right after the star");
-assert.deepStrictEqual(sortDrawRoutes(extra, "distance", 0).map((r) => r.index), [2, 1, 0]);
-assert.strictEqual(pickIndex(rankDrawRoutes([{ km: 40, score: 0.7 }, { km: 21, score: 0.9, label: "new" }])), 0, "not even when it is the only short one");
-assert.strictEqual(pickIndex(rankDrawRoutes([{ km: 21, score: 0.5, label: "new" }])), 0, "alone, it is the pick");
+// the second engine's routes ("new") are ranked with the others, with a bonus
+// for what the match score takes off them (the Dec 27 kiwi, as delivered)
+const kiwi = rankDrawRoutes([
+  { km: 37.7, score: 0.907 },
+  { km: 28.5, score: 0.835 },
+  { km: 17.9, score: 0.756 },
+  { km: 15.9, score: 0.742 },
+  { km: 9.0, score: 0.564 },
+  { km: 26.4, score: 0.768, label: "new" },
+  { km: 16.1, score: 0.713, label: "new" },
+]);
+assert.deepStrictEqual(kiwi.map((r) => r.route.km), [26.4, 37.7, 16.1, 28.5, 17.9, 15.9, 9.0]);
+assert.strictEqual(pickIndex(kiwi, true), 5, "the star can go to a new one");
+assert.deepStrictEqual(
+  rankDrawRoutes([{ km: 40, score: 0.9 }, { km: 21, score: 0.5, label: "new" }]).map((r) => r.route.km),
+  [40, 21],
+  "but a poor one stays behind",
+);
+assert.deepStrictEqual(rankDrawRoutes([{ km: 9, score: 0.8 }, { km: 40, score: 0.79 }]).map((r) => r.route.km), [9, 40], "no new ones: the score alone, as before");
 
 console.log("drawRouteSort.test.ts OK");

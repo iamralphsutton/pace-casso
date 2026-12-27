@@ -16,6 +16,7 @@
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { rankDrawRoutes } from "../../lib/drawRouteSort";
 
 const SITE = (process.env.SITE ?? "http://localhost:3000").replace(/\/$/, "");
 // the secret lives outside the repo; the same value is DRAW_WORKER_SECRET on Vercel
@@ -35,7 +36,7 @@ const auth = { Authorization: `Bearer ${SECRET}`, "Content-Type": "application/j
 const SKETCH_MAX_MS = 5 * 60_000;
 const ROUTES_MAX_MS = 12 * 60_000;
 /**
- * The second engine (bend.py, Dec 27) adds one more route beside draw_job.py's,
+ * The second engine (bend.py, Dec 27) adds a long and a short route beside draw_job.py's,
  * and one more drawing (oneline.py) to choose from. An extra: when it fails, is
  * slow or finds no room on the graphics card, the job goes out without it.
  * BEND=0 turns both off.
@@ -295,8 +296,8 @@ async function geometryEngine(
   return { code, routes, note: j.note, subject };
 }
 
-/** one more route for a line drawing, from the second engine; null when it has none */
-async function extraRoute(img: string, dir: string): Promise<Labeled | null> {
+/** the second engine's routes for a line drawing: a long one and a short one, when they are good enough */
+async function extraRoutes(img: string, dir: string): Promise<Labeled[]> {
   const out = path.join(dir, "bend");
   const t0 = Date.now();
   const code = await run(
@@ -306,17 +307,18 @@ async function extraRoute(img: string, dir: string): Promise<Labeled | null> {
     BEND_MAX_MS,
     { NODE_EXE: process.execPath },
   );
-  let route: Labeled | null = null;
+  let routes: Labeled[] = [];
   try {
     // written after the search and again after the polish, so a stopped run can still have one
     const j = JSON.parse(readFileSync(path.join(out, "bend.json"), "utf8")) as { routes: { km: number; points: [number, number][]; score: number }[] };
-    const r = j.routes[0];
-    if (r && r.km <= MAX_KM && r.points.length >= 2 && r.score >= BEND_MIN_SCORE) route = { km: r.km, points: r.points, score: r.score, label: "new" };
+    routes = j.routes
+      .filter((r) => r.km <= MAX_KM && r.points.length >= 2 && r.score >= BEND_MIN_SCORE)
+      .map((r) => ({ km: r.km, points: r.points, score: r.score, label: "new" as const }));
   } catch {
     /* no route from it this time */
   }
-  console.log(`  second engine: ${route ? `${route.km} km (${route.score})` : "nothing"} in ${((Date.now() - t0) / 1000).toFixed(0)} s, exit ${code}`);
-  return route;
+  console.log(`  second engine: ${routes.map((r) => `${r.km} km (${r.score})`).join(", ") || "nothing"} in ${((Date.now() - t0) / 1000).toFixed(0)} s, exit ${code}`);
+  return routes;
 }
 
 async function work(job: NonNullable<Claim["job"]>): Promise<void> {
@@ -361,12 +363,12 @@ async function work(job: NonNullable<Claim["job"]>): Promise<void> {
     return;
   }
   const lineart = job.mode === "lineart";
-  const [{ code, routes, note, subject }, extra] = await Promise.all([
+  const [{ code, routes: first, note, subject }, extra] = await Promise.all([
     ENGINE === "old" ? oldEngine(img, dir) : geometryEngine(img, dir, lineart, job.words ?? null),
-    BEND && ENGINE !== "old" && lineart ? extraRoute(img, dir).catch(() => null) : null,
+    BEND && ENGINE !== "old" && lineart ? extraRoutes(img, dir).catch(() => []) : [],
   ]);
-  // beside the others, never in place of one
-  if (extra) routes.push(extra);
+  // both engines' routes in one order, and the best five go to the page (Ralph, Dec 27)
+  const routes = extra.length ? rankDrawRoutes([...first, ...extra]).slice(0, MAX_ROUTES).map((r) => r.route) : first;
   const status = await post({ id: job.id, routes, subject, note, error: routes.length ? null : `pipeline exit ${code}` });
   console.log(`  ${routes.length} routes (${routes.map((r) => `${r.label ? `${r.label} ` : ""}${r.km} km`).join(", ")}) in ${((Date.now() - t0) / 60000).toFixed(1)} min -> ${status}`);
 }

@@ -51,7 +51,7 @@ const SORT_TEXT: Record<DrawSort, string> = { best: "Best match", distance: "Dis
  * zoom and pan every time the page re-rendered (e.g. on a sort click).
  */
 const NO_ART: [number, number][] = [];
-const COUNT_TEXT = ["One version", "Two versions", "Three versions", "Four versions", "Five versions", "Six versions"];
+const COUNT_TEXT = ["One version", "Two versions", "Three versions", "Four versions", "Five versions"];
 type Status = {
   /** a message goes out when it is done */
   mailed?: boolean;
@@ -529,9 +529,7 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
                     ? "Best match"
                     : best
                       ? "Our pick"
-                      : r.label === "new"
-                        ? "New"
-                        : `Match #${number}`
+                      : `Match #${number}`
                   : r.label
                     ? LABEL_TEXT[r.label]
                     : `Option ${index + 1}`;
