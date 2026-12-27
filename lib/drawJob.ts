@@ -22,7 +22,8 @@ export type DrawRoute = {
   /**
    * mark = a word logo's picture on its own; initials = that picture with
    * `text` lettered under it, under 25 km (Nov 11); letters = `text` (a name's
-   * initials) on its own, for a logo that is all name (Nov 24). Jobs before Nov 9 carry
+   * initials) on its own, for a logo that is all name (Nov 24); new = the one
+   * from the second engine (bend.py, Dec 27). Jobs before Nov 9 carry
    * pick = best with no distance limit; short = best under 25 km; alt = the runner-up.
    */
   label?: DrawLabel;
@@ -32,10 +33,10 @@ export type DrawRoute = {
   score?: number;
 };
 
-export type DrawLabel = "pick" | "short" | "alt" | "mark" | "initials" | "letters";
-const LABELS: DrawLabel[] = ["pick", "short", "alt", "mark", "initials", "letters"];
-/** the page shows up to five versions, sortable by best match or by distance */
-export const MAX_DRAW_ROUTES = 5;
+export type DrawLabel = "pick" | "short" | "alt" | "mark" | "initials" | "letters" | "new";
+const LABELS: DrawLabel[] = ["pick", "short", "alt", "mark", "initials", "letters", "new"];
+/** the page shows up to six versions (five, and one from the second engine since Dec 27), sortable by best match or by distance */
+export const MAX_DRAW_ROUTES = 6;
 
 /**
  * sketch = turn the upload into the simple line drawing (simplify.py) for the
@@ -63,7 +64,7 @@ export type DrawJob = {
   lineArt?: string | null;
   /**
    * sketch jobs since Nov 11: every drawing the person can choose from, the
-   * one shown first at the front (it is also `lineArt`); one or two
+   * one shown first at the front (it is also `lineArt`); up to MAX_LINE_ARTS
    */
   lineArts?: string[];
   /**
@@ -210,7 +211,7 @@ export function cleanLineArt(raw: unknown): string | null {
 }
 
 /** the page offers at most this many drawings of one upload */
-export const MAX_LINE_ARTS = 3;
+export const MAX_LINE_ARTS = 4;
 
 /**
  * The drawings to choose from: `first` (the one shown first) and then the

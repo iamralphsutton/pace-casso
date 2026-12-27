@@ -59,4 +59,14 @@ assert.strictEqual(pickIndex(rankDrawRoutes([{ km: 40, score: 0.7 }, { km: 30, s
 assert.strictEqual(pickIndex(rankDrawRoutes(old)), null, "older jobs star their own pick");
 assert.strictEqual(pickIndex([]), null);
 
+// the second engine's route: never ranked, never starred, shown right after the star
+const extra = rankDrawRoutes([{ km: 40, score: 0.7 }, { km: 22, score: 0.6 }, { km: 21, score: 0.99, label: "new" }]);
+assert.deepStrictEqual(extra.map((r) => r.index), [0, 1, 2], "last in the ranking whatever its score");
+assert.strictEqual(pickIndex(extra), 1);
+assert.strictEqual(pickIndex(extra, true), 0);
+assert.deepStrictEqual(sortDrawRoutes(extra, "best", 0).map((r) => r.index), [0, 2, 1], "right after the star");
+assert.deepStrictEqual(sortDrawRoutes(extra, "distance", 0).map((r) => r.index), [2, 1, 0]);
+assert.strictEqual(pickIndex(rankDrawRoutes([{ km: 40, score: 0.7 }, { km: 21, score: 0.9, label: "new" }])), 0, "not even when it is the only short one");
+assert.strictEqual(pickIndex(rankDrawRoutes([{ km: 21, score: 0.5, label: "new" }])), 0, "alone, it is the pick");
+
 console.log("drawRouteSort.test.ts OK");

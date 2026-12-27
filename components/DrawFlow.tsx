@@ -28,7 +28,7 @@ const RouteEditor = dynamic(() => import("./RouteEditor"), { ssr: false });
 type Route = {
   km: number;
   points: [number, number][];
-  label?: "pick" | "short" | "alt" | "mark" | "initials" | "letters";
+  label?: "pick" | "short" | "alt" | "mark" | "initials" | "letters" | "new";
   /** initials routes: the letters drawn under the picture; letters routes: the letters drawn on their own */
   text?: string;
   score?: number;
@@ -42,6 +42,7 @@ const LABEL_TEXT: Record<NonNullable<Route["label"]>, string> = {
   mark: "Picture only",
   initials: "Picture and initials",
   letters: "Name only",
+  new: "New",
 };
 const SORT_TEXT: Record<DrawSort, string> = { best: "Best match", distance: "Distance" };
 /**
@@ -50,7 +51,7 @@ const SORT_TEXT: Record<DrawSort, string> = { best: "Best match", distance: "Dis
  * zoom and pan every time the page re-rendered (e.g. on a sort click).
  */
 const NO_ART: [number, number][] = [];
-const COUNT_TEXT = ["One version", "Two versions", "Three versions", "Four versions", "Five versions"];
+const COUNT_TEXT = ["One version", "Two versions", "Three versions", "Four versions", "Five versions", "Six versions"];
 type Status = {
   /** a message goes out when it is done */
   mailed?: boolean;
@@ -550,7 +551,9 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
                     ? "Best match"
                     : best
                       ? "Our pick"
-                      : `Match #${number}`
+                      : r.label === "new"
+                        ? "New"
+                        : `Match #${number}`
                   : r.label
                     ? LABEL_TEXT[r.label]
                     : `Option ${index + 1}`;
@@ -577,6 +580,9 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
                               Back to ours
                             </button>
                           </p>
+                        ) : null}
+                        {scored && r.label === "new" ? (
+                          <p className="mt-0.5 text-xs text-pace-muted">We bent your drawing a little to fit the streets</p>
                         ) : null}
                         {scored && r.label === "mark" ? (
                           <p className="mt-0.5 text-xs text-pace-muted">Picture only, without the words</p>

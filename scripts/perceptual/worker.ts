@@ -34,6 +34,17 @@ const auth = { Authorization: `Bearer ${SECRET}`, "Content-Type": "application/j
 /** a drawing takes 1-2 minutes; one that hangs must not hold up everybody behind it */
 const SKETCH_MAX_MS = 5 * 60_000;
 const ROUTES_MAX_MS = 12 * 60_000;
+/**
+ * The second engine (bend.py, Dec 27) adds one more route beside draw_job.py's,
+ * and one more drawing (oneline.py) to choose from. An extra: when it fails, is
+ * slow or finds no room on the graphics card, the job goes out without it.
+ * BEND=0 turns both off.
+ */
+const BEND = process.env.BEND !== "0";
+const BEND_MAX_MS = 2.5 * 60_000;
+const ONELINE_MAX_MS = 40_000;
+/** a match under this is not worth a card (a lone dot came out at 0.17; the poorest one reviewers still liked, 0.46) */
+const BEND_MIN_SCORE = 0.4;
 /** exit code we report for a program that was stopped or never started */
 const STOPPED = 124;
 
@@ -122,7 +133,7 @@ type Draft = { seat: number; score: number; mainRank: number; km: number; points
 type Labeled = {
   km: number;
   points: [number, number][];
-  label?: "pick" | "short" | "alt" | "mark" | "initials" | "letters";
+  label?: "pick" | "short" | "alt" | "mark" | "initials" | "letters" | "new";
   /** initials and letters routes: the letters drawn */
   text?: string;
   score?: number;
@@ -287,6 +298,30 @@ async function geometryEngine(
   return { code, routes, note: j.note, subject };
 }
 
+/** one more route for a line drawing, from the second engine; null when it has none */
+async function extraRoute(img: string, dir: string, targetKm: number | null): Promise<Labeled | null> {
+  const out = path.join(dir, "bend");
+  const t0 = Date.now();
+  const code = await run(
+    PY,
+    ["-u", "scripts/geometry/bend_job.py", img, out, ...(typeof targetKm === "number" && Number.isFinite(targetKm) ? [`--km=${targetKm}`] : [])],
+    path.join(dir, "bend.log"),
+    BEND_MAX_MS,
+    { NODE_EXE: process.execPath },
+  );
+  let route: Labeled | null = null;
+  try {
+    // written after the search and again after the polish, so a stopped run can still have one
+    const j = JSON.parse(readFileSync(path.join(out, "bend.json"), "utf8")) as { routes: { km: number; points: [number, number][]; score: number }[] };
+    const r = j.routes[0];
+    if (r && r.km <= MAX_KM && r.points.length >= 2 && r.score >= BEND_MIN_SCORE) route = { km: r.km, points: r.points, score: r.score, label: "new" };
+  } catch {
+    /* no route from it this time */
+  }
+  console.log(`  second engine: ${route ? `${route.km} km (${route.score})` : "nothing"} in ${((Date.now() - t0) / 1000).toFixed(0)} s, exit ${code}`);
+  return route;
+}
+
 async function work(job: NonNullable<Claim["job"]>): Promise<void> {
   const dir = path.join("tmp-auto", "jobs", job.id);
   mkdirSync(dir, { recursive: true });
@@ -311,10 +346,16 @@ async function work(job: NonNullable<Claim["job"]>): Promise<void> {
     // bold shape beside the detailed one, whichever kept the picture first
     // and a third with the person in the logo redrawn (people.py, Dec 25)
     const more = [2, 3].map((n) => path.join(dir, `lineart-${n}.png`)).filter((f) => existsSync(f));
-    const lineArts = lineArt ? [lineArt, ...more.map(dataUrl)] : [];
     // the name it read off the upload; the page sends it back with the touched-up drawing
     const wordsFile = path.join(dir, "lineart.words.txt");
     const words = existsSync(wordsFile) ? readFileSync(wordsFile, "utf8").trim() || null : null;
+    // one more, last: a single line per stroke, for the second engine (no lettering in it, so not for word logos)
+    if (BEND && lineArt && !words) {
+      const one = path.join(dir, "oneline.png");
+      await run(PY, ["-u", "scripts/geometry/oneline.py", img, one, `--not=${[png, ...more].join(",")}`], path.join(dir, "oneline.log"), ONELINE_MAX_MS);
+      if (existsSync(one)) more.push(one);
+    }
+    const lineArts = lineArt ? [lineArt, ...more.map(dataUrl)] : [];
     // wording it read but did not draw (small print, a name past one row); the page says so
     const leftFile = path.join(dir, "lineart.left.txt");
     const left = existsSync(leftFile) ? readFileSync(leftFile, "utf8").trim() || null : null;
@@ -322,8 +363,13 @@ async function work(job: NonNullable<Claim["job"]>): Promise<void> {
     console.log(`  line art ${lineArt ? `made (${lineArts.length})` : "FAILED"} in ${((Date.now() - t0) / 1000).toFixed(0)} s -> ${status}`);
     return;
   }
-  const { code, routes, note, subject } =
-    ENGINE === "old" ? await oldEngine(img, dir) : await geometryEngine(img, dir, job.mode === "lineart", job.words ?? null, job.targetKm ?? null);
+  const lineart = job.mode === "lineart";
+  const [{ code, routes, note, subject }, extra] = await Promise.all([
+    ENGINE === "old" ? oldEngine(img, dir) : geometryEngine(img, dir, lineart, job.words ?? null, job.targetKm ?? null),
+    BEND && ENGINE !== "old" && lineart ? extraRoute(img, dir, job.targetKm ?? null).catch(() => null) : null,
+  ]);
+  // beside the others, never in place of one
+  if (extra) routes.push(extra);
   const status = await post({ id: job.id, routes, subject, note, error: routes.length ? null : `pipeline exit ${code}` });
   console.log(`  ${routes.length} routes (${routes.map((r) => `${r.label ? `${r.label} ` : ""}${r.km} km`).join(", ")}) in ${((Date.now() - t0) / 60000).toFixed(1)} min -> ${status}`);
 }
