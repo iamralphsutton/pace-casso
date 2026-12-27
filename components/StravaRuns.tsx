@@ -54,7 +54,7 @@ export default function StravaRuns({ picked, onPick, gone }: { picked: string | 
         </p>
       ) : null}
       {runs ? (
-        <fieldset className="text-left">
+        <fieldset className="min-w-0 text-left">
           <legend className="text-sm font-semibold">{runs.length ? "Which run?" : "No runs we can see"}</legend>
           <div className="mt-2 max-h-72 divide-y divide-pace-line overflow-y-auto rounded border border-pace-line empty:hidden">
             {runs.map((r) => (
