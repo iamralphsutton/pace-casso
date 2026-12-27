@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import SendRoute from "./SendRoute";
+import { namedTurns } from "../lib/namedTurns";
 import { tcxCourse } from "../lib/turnCues";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AnchorLocation, RouteLineString } from "./WorkflowController";
@@ -120,8 +121,8 @@ export default function Step5RouteComplete({
     [route],
   );
   const safeTurnCues = useMemo(
-    () => safeExportWalkingCues(turnCues),
-    [turnCues],
+    () => namedTurns(routeLine, safeExportWalkingCues(turnCues)),
+    [routeLine, turnCues],
   );
 
   const originalArt = useMemo(
@@ -527,11 +528,7 @@ export default function Step5RouteComplete({
                     role="status"
                     aria-live="polite"
                   >
-                    Building turn-by-turn cues…
-                  </span>
-                ) : safeTurnCues.length > 0 ? (
-                  <span className="text-[11px] font-medium tabular-nums text-pace-muted">
-                    {safeTurnCues.length} steps
+                    Getting the street names…
                   </span>
                 ) : cuesError ? (
                   <button
@@ -539,10 +536,14 @@ export default function Step5RouteComplete({
                     onClick={retryCues}
                     className="min-h-[28px] rounded border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700 transition hover:border-red-400 hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
                     title={cuesError}
-                    aria-label={`Cues failed to load: ${cuesError}. Retry.`}
+                    aria-label={`Street names did not load: ${cuesError}. Try again.`}
                   >
-                    ↻ Retry cues
+                    ↻ Try again
                   </button>
+                ) : safeTurnCues.length > 0 ? (
+                  <span className="text-[11px] font-medium tabular-nums text-pace-muted">
+                    {safeTurnCues.length} steps
+                  </span>
                 ) : null}
               </div>
               {cuesError ? (
@@ -551,9 +552,7 @@ export default function Step5RouteComplete({
                   role="alert"
                   aria-live="assertive"
                 >
-                  Couldn&apos;t load turn-by-turn cues — {cuesError}. The route
-                  line itself is fine; export GPX or tap{" "}
-                  <strong>↻ Retry cues</strong>.
+                  Couldn&apos;t get the street names. Your turns are all here.
                 </p>
               ) : null}
               {safeTurnCues.length > 0 ? (
@@ -572,7 +571,7 @@ export default function Step5RouteComplete({
                 </ol>
               ) : !cuesLoading && !cuesError && pathVertices >= 2 ? (
                 <p className="text-[11px] text-pace-muted">
-                  No turns came back. Check your connection and try again.
+                  No turns on this one.
                 </p>
               ) : null}
 
