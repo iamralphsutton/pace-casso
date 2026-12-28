@@ -32,7 +32,9 @@ function FitCombinedBounds({
     if (pts.length < 2) return;
     const b = L.latLngBounds(pts);
     if (!b.isValid()) return;
-    map.fitBounds(b, { padding: [pad, pad], maxZoom: 17, animate: false });
+    // the credit line is two rows on a phone and covered the bottom of drawings (Dec 28 review)
+    const credit = map.attributionControl?.getContainer()?.offsetHeight ?? 0;
+    map.fitBounds(b, { paddingTopLeft: [pad, pad], paddingBottomRight: [pad, pad + credit], maxZoom: 17, animate: false });
   }, [map, routeLine, originalArt, showArt, pad]);
   return null;
 }
@@ -83,18 +85,21 @@ export default function Step5PreviewMap({
       id={leafletId}
       center={center as LatLngExpression}
       zoom={14}
+      // in-between zoom steps: with whole ones a drawing that just misses comes out half the size
+      zoomSnap={slim ? 0.25 : 1}
       className="z-0 h-full min-h-[280px] w-full rounded-xl border border-pace-line bg-pace-white shadow-inner"
       scrollWheelZoom={!pageScroll}
       dragging={!(pageScroll && L.Browser.mobile)}
       doubleClickZoom
     >
+      <TileLayer attribution={OSM_TILE_ATTRIBUTION} url={OSM_TILE_URL} opacity={slim ? 0.5 : 1} />
+      {/* after the tiles: it leaves room for their credit line */}
       <FitCombinedBounds
         routeLine={routeLine}
         originalArt={originalArt}
         showArt={showOriginalArt}
         pad={slim ? 14 : 48}
       />
-      <TileLayer attribution={OSM_TILE_ATTRIBUTION} url={OSM_TILE_URL} opacity={slim ? 0.5 : 1} />
       {showOriginalArt && originalArt.length > 1 && (
         <>
           <Polyline
