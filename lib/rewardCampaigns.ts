@@ -43,7 +43,7 @@ export const REWARD_CAMPAIGNS: RewardCampaign[] = [
 ];
 
 /**
- * Made-up rewards for the other logos on /branded (Ralph, Dec 25: "we can make
+ * Made-up rewards for the other logos on /rewards (Ralph, Dec 25: "we can make
  * it up for now on all of them - just to see how it looks"). These companies
  * have agreed to nothing, so every place that shows one calls it an example.
  * When a company signs up, give it a campaign above and drop its line here.

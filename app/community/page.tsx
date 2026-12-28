@@ -92,7 +92,7 @@ export default async function CommunityPage() {
               <Link href="/profile" className="pace-btn-primary px-6">
                 My profile
               </Link>
-              <Link href="/branded" className="pace-btn-ghost px-6">
+              <Link href="/gallery" className="pace-btn-ghost px-6">
                 Pick a route
               </Link>
             </div>

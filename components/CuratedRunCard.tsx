@@ -45,12 +45,22 @@ export default function CuratedRunCard({ run, reward }: { run: CuratedRun; rewar
   // the older routes carry their distance inside `area`: "Midtown · 16.4 km, one continuous line"
   const facts = `${run.area.replace(/ · [\d.]+ km, one continuous line$/, "")} · ${formatDistance(run.distanceKm, "km")}`;
 
-  const close = useCallback(() => setOpen(false), []);
+  const close = useCallback(() => {
+    setOpen(false);
+    // so the same link opens it again
+    if (window.location.hash === `#${run.id}`) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+  }, [run.id]);
 
   // the landing page's gallery tiles link to /gallery#<id> (Ralph, Oct 30:
   // "the route gallery does nothing on the main site"), so open that preview
   useEffect(() => {
-    if (window.location.hash === `#${run.id}`) setOpen(true);
+    const look = () => {
+      if (window.location.hash === `#${run.id}`) setOpen(true);
+    };
+    look();
+    // a link further down the same page (Rewards) only changes the hash
+    window.addEventListener("hashchange", look);
+    return () => window.removeEventListener("hashchange", look);
   }, [run.id]);
 
   useEffect(() => {
@@ -150,7 +160,7 @@ export default function CuratedRunCard({ run, reward }: { run: CuratedRun; rewar
             {/* the steps take the map's place on a small or short screen, so they are never below the fold */}
             {sending ? (
               <div className="min-h-0 overflow-y-auto">
-                <SendRoute file={file} link={`${run.brand ? "/branded" : "/gallery"}#${run.id}`} changed={Boolean(mine)} />
+                <SendRoute file={file} link={`${run.brand ? "/rewards" : "/gallery"}#${run.id}`} changed={Boolean(mine)} />
               </div>
             ) : null}
             <div className="flex flex-wrap items-center justify-between gap-3 overflow-y-auto border-t border-pace-line px-4 py-3">
@@ -162,7 +172,12 @@ export default function CuratedRunCard({ run, reward }: { run: CuratedRun; rewar
                 ) : (
                   <>Your reward: {reward.text}.</>
                 )}{" "}
-                <Link href={reward && reward.status !== "example" ? "/rewards" : "/profile"} className="text-pace-blue underline underline-offset-2">
+                <Link
+                  href={reward && reward.status !== "example" ? "/rewards#submit" : "/profile"}
+                  // on Rewards itself the form is further down this page, under the preview
+                  onClick={close}
+                  className="text-pace-blue underline underline-offset-2"
+                >
                   {reward && reward.status !== "example" ? "Ran it? Upload your run" : "Add a run"}
                 </Link>
                 {mine ? (

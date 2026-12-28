@@ -441,7 +441,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
         ) : (
           <p className="mt-2 text-sm">
             Nothing here yet. Pick a{" "}
-            <Link href="/branded" className="text-pace-blue underline underline-offset-2">
+            <Link href="/rewards" className="text-pace-blue underline underline-offset-2">
               brand&apos;s logo
             </Link>
             , a route from the{" "}
@@ -550,7 +550,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
               <option value="">Pick one</option>
               {[
                 { label: "My own drawings", list: mine },
-                { label: "Branded and gallery", list: routes },
+                { label: "Logos and gallery", list: routes },
               ].map(({ label, list }) =>
                 list.length ? (
                   <optgroup key={label} label={label}>

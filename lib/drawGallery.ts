@@ -4,7 +4,7 @@ import routes from "./data/draw-gallery-routes.json";
 
 /**
  * Gallery routes that came out of /draw, chosen by Ralph (Dec 25). `brand`: a
- * company's logo, shown on /branded and not in the gallery. None is a
+ * company's logo, shown on /rewards and not in the gallery. None is a
  * visitor's upload. Coordinates: lib/data/draw-gallery-routes.json, the
  * engine's route with points that lie on a straight line dropped.
  */

@@ -2,7 +2,6 @@ import Link from "next/link";
 import MarketingNav from "../../components/MarketingNav";
 import SiteFooter from "../../components/SiteFooter";
 import CuratedRunCard from "../../components/CuratedRunCard";
-import GalleryTabs from "../../components/GalleryTabs";
 import { CLASSIC_RUNS } from "../../lib/allRuns";
 import { DRAW_GALLERY_RUNS } from "../../lib/drawGallery";
 
@@ -18,7 +17,12 @@ export default function GalleryPage() {
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-pace-muted">
             Real routes on New York streets. Pick one and go.
           </p>
-          <GalleryTabs here="gallery" />
+          <p className="mt-4 max-w-2xl rounded border-l-2 border-pace-yellow bg-pace-white px-3 py-2 text-sm">
+            Want something for your miles?{" "}
+            <Link href="/rewards" className="font-semibold text-pace-blue underline underline-offset-2">
+              Run a logo, get a reward
+            </Link>
+          </p>
 
           <h2 className="mt-8 font-pace-heading text-xl uppercase tracking-wide text-pace-blue">
             Made here

@@ -31,7 +31,7 @@ export default function HowPage() {
 
           <h2 className={H2}>1. Pick your route</h2>
           <ul className="mt-4 grid gap-4 sm:grid-cols-3">
-            <Choice href="/branded" title="Run a brand" link="See the brands">
+            <Choice href="/rewards" title="Run for a reward" link="See the logos">
               Run the logo, get the reward.
             </Choice>
             <Choice href="/gallery" title="Run a picture" link="Open the gallery">
@@ -83,7 +83,7 @@ export default function HowPage() {
               body={
                 <>
                   Export it as GPX or TCX. Ran a logo? Drop it on{" "}
-                  <Link href="/rewards" className="text-pace-blue underline underline-offset-2">Rewards</Link>. Anything else goes on{" "}
+                  <Link href="/rewards#submit" className="text-pace-blue underline underline-offset-2">Rewards</Link>. Anything else goes on{" "}
                   <Link href="/profile" className="text-pace-blue underline underline-offset-2">your profile</Link>.
                 </>
               }
@@ -101,7 +101,7 @@ export default function HowPage() {
           </ol>
 
           <div className="mt-12 flex flex-col items-center gap-4 border-t border-pace-line pt-10 sm:flex-row sm:justify-center">
-            <Link href="/branded" className="pace-btn-primary px-8">
+            <Link href="/gallery" className="pace-btn-primary px-8">
               Pick a route
             </Link>
             <Link

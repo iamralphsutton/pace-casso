@@ -222,9 +222,10 @@ export default function RewardCard({ card }: { card: RewardCardData }) {
         <ul className="mt-2 space-y-1">
           {card.routes.map((r) => (
             <li key={r.routeId}>
-              <Link href={`/branded#${r.routeId}`} className="text-pace-blue underline underline-offset-2">
+              {/* a plain link to its card on this page, which opens the map */}
+              <a href={`/rewards#${r.routeId}`} className="text-pace-blue underline underline-offset-2">
                 {r.title}
-              </Link>
+              </a>
               , {r.place}: {kmAndMiles(r.routeM)}
             </li>
           ))}

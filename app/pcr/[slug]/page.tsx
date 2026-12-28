@@ -66,7 +66,7 @@ export default async function PcrGalleryPage({ params }: Props) {
           )}
           <div className="mt-12 flex flex-col items-center gap-4 border-t border-pace-line pt-8 text-center">
             <p className="text-sm text-pace-muted">Your turn?</p>
-            <Link href="/branded" className="pace-btn-primary px-8">
+            <Link href="/gallery" className="pace-btn-primary px-8">
               Pick a route
             </Link>
           </div>

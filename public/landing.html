@@ -710,6 +710,130 @@
         }
       }
 
+      /* ——— Rewards ——— */
+      .hero__reward {
+        margin: 0 0 1.25rem;
+        font-weight: 600;
+      }
+
+      .hero__reward a {
+        color: var(--blue);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      .section-rewards {
+        background: var(--bg-warm);
+        border-top: 3px solid var(--yellow);
+        padding: clamp(2.5rem, 6vw, 4.5rem) clamp(1.25rem, 4vw, 2.5rem);
+      }
+
+      .section-rewards__inner {
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+
+      .section-rewards h2 {
+        font-family: var(--font-display);
+        font-size: clamp(2.2rem, 5vw, 4rem);
+        text-transform: uppercase;
+        line-height: 1.02;
+        margin: 0 0 1rem;
+        letter-spacing: -0.02em;
+      }
+
+      .section-rewards .gold {
+        color: var(--yellow);
+      }
+
+      .rewards__lead {
+        margin: 0 0 1.75rem;
+        max-width: 52ch;
+        font-size: 1.05rem;
+        line-height: 1.6;
+      }
+
+      .rewards__grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: clamp(0.75rem, 1.5vw, 1.25rem);
+      }
+
+      .reward-cell {
+        display: flex;
+        flex-direction: column;
+        background: var(--white);
+        border: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.85rem;
+        line-height: 1.4;
+        text-decoration: none;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+      }
+
+      .reward-cell:hover,
+      .reward-cell:focus-visible {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+      }
+
+      .reward-cell img {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1;
+        object-fit: cover;
+      }
+
+      .reward-cell__text {
+        flex: 1;
+        border-top: 3px solid var(--yellow);
+        padding: 0.75rem 0.85rem 0.9rem;
+      }
+
+      .reward-cell strong {
+        display: block;
+        margin-bottom: 0.2rem;
+        color: var(--ink);
+        font-size: 1.05rem;
+        line-height: 1.25;
+      }
+
+      .reward-cell em {
+        display: block;
+        margin-bottom: 0.15rem;
+        font-size: 0.75rem;
+        font-style: normal;
+        font-weight: 600;
+      }
+
+      .rewards__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.85rem;
+        margin-top: 1.75rem;
+      }
+
+      .rewards__note {
+        margin: 1rem 0 0;
+        max-width: 70ch;
+        color: var(--muted);
+        font-size: 0.8rem;
+        line-height: 1.5;
+      }
+
+      @media (max-width: 768px) {
+        .rewards__grid {
+          grid-template-columns: 1fr 1fr;
+        }
+
+        .rewards__actions .btn {
+          flex: 1 1 12rem;
+          text-align: center;
+          justify-content: center;
+        }
+      }
+
       /* ——— Phone: say hello, say what this is, show a run, then Create ——— */
       .only-phone {
         display: none;
@@ -791,8 +915,13 @@
           padding-inline: 0.5rem;
         }
 
-        .hero__free {
+        .hero__reward {
           order: 6;
+          margin: 0 0 0.6rem;
+        }
+
+        .hero__free {
+          order: 7;
           margin: 0;
           font-size: 0.9rem;
           color: var(--muted);
@@ -1353,6 +1482,7 @@
           <a class="btn btn--yellow" href="/create">Create</a>
           <a class="btn btn--ghost" href="/gallery">See the Gallery</a>
         </div>
+        <p class="hero__reward"><a href="/rewards">Or run a brand&apos;s logo and get a reward →</a></p>
         <p class="hero__free only-phone">Free. No account. Works with your watch.</p>
         <div class="hero__divider reveal" style="--d: 0.54s" aria-hidden="true"></div>
         <div class="hero__stats reveal" style="--d: 0.6s">
@@ -1402,6 +1532,55 @@
       </div>
     </section>
 
+    <section class="section-rewards" id="rewards">
+      <div class="section-rewards__inner">
+        <div class="section-label">Rewards</div>
+        <h2>Run a logo. <span class="gold">Get a reward.</span></h2>
+        <p class="rewards__lead">Pick a brand&apos;s logo, run it, send in your run. Your miles get you something back.</p>
+        <div class="rewards__grid">
+          <a class="reward-cell" href="/rewards#draw-gas-manhattan">
+            <img src="/curated/draw-gas-manhattan.png" alt="The letters GAS as a running route on New York streets" loading="lazy" decoding="async" />
+            <span class="reward-cell__text">
+              <em>In testing</em>
+              <strong>Free month</strong>
+              Gas Digital · 6.1 km (3.8 mi)
+            </span>
+          </a>
+          <a class="reward-cell" href="/rewards#draw-nike-short">
+            <img src="/curated/draw-nike-short.png" alt="The Nike swoosh as a running route on New York streets" loading="lazy" decoding="async" />
+            <span class="reward-cell__text">
+              <em>Example</em>
+              <strong>10% off your next pair</strong>
+              Nike · 8.6 km (5.3 mi)
+            </span>
+          </a>
+          <a class="reward-cell" href="/rewards#draw-apple-short">
+            <img src="/curated/draw-apple-short.png" alt="The Apple logo as a running route on New York streets" loading="lazy" decoding="async" />
+            <span class="reward-cell__text">
+              <em>Example</em>
+              <strong>$10 off in the store</strong>
+              Apple · 8.0 km (5.0 mi)
+            </span>
+          </a>
+          <a class="reward-cell" href="/rewards#draw-mcdonalds">
+            <img src="/curated/draw-mcdonalds.png" alt="The McDonald&apos;s arches as a running route on New York streets" loading="lazy" decoding="async" />
+            <span class="reward-cell__text">
+              <em>Example</em>
+              <strong>Free fries</strong>
+              McDonald&apos;s · 18.6 km (11.6 mi)
+            </span>
+          </a>
+        </div>
+        <div class="rewards__actions">
+          <a class="btn btn--yellow" href="/rewards#routes">Routes for rewards</a>
+          <a class="btn btn--ghost" href="/rewards#submit">Submit for reward</a>
+        </div>
+        <p class="rewards__note">
+          Still testing: Gas Digital gives a practice code for now. The other rewards are made up, and those brands aren&apos;t involved.
+        </p>
+      </div>
+    </section>
+
     <section class="section-how" id="how">
       <div class="section-how__inner">
         <div class="section-label">How it works</div>
@@ -1415,7 +1594,7 @@
             <div class="how-card__icon">01</div>
             <h3>Pick Your Route</h3>
             <p>
-              A <a href="/branded">brand&apos;s logo</a>, one from the
+              A <a href="/rewards">brand&apos;s logo</a>, one from the
               <a href="/gallery">gallery</a>, or
               <a href="/create">your own</a>.
             </p>
@@ -1433,7 +1612,7 @@
             <div class="how-card__icon">03</div>
             <h3>Get Your Reward</h3>
             <p>
-              Ran a logo? Get the brand&apos;s <a href="/rewards">reward</a>
+              Ran a logo? Get the brand&apos;s <a href="/rewards#submit">reward</a>
               (still testing this one). Every run goes on
               <a href="/profile">your profile</a>.
             </p>

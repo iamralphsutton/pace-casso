@@ -20,6 +20,8 @@ const nextConfig = {
       // Visitors guess this URL from the "How it works" nav label; it 404ed
       // on both domains (caught by the Aug 30 user audit).
       { source: "/how-it-works", destination: "/how", permanent: true },
+      // the logo routes moved onto Rewards (Ralph, Dec 28); the #route part of old links comes along
+      { source: "/branded", destination: "/rewards", permanent: true },
     ];
   },
 };
