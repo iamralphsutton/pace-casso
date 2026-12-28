@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { pickIndex, rankDrawRoutes, routesScored, RUNNABLE_KM, sortDrawRoutes, type DrawSort } from "../lib/drawRouteSort";
+import { pickIndex, rankDrawRoutes, routesScored, RUNNABLE_KM, shorterIndex, sortDrawRoutes, type DrawSort } from "../lib/drawRouteSort";
 import { formatDistance, formatDuration, useRunnerProfile, withMiles } from "../lib/runnerProfile";
 import { handOver, onTouchScreen } from "../lib/handOver";
 import { drawShareImage } from "../lib/shareImage";
@@ -204,6 +204,7 @@ function resultsIntro(routes: Route[], starBest: boolean): string {
         ? "★ looks most like your picture."
         : `★ is our pick under ${formatDistance(RUNNABLE_KM, "km")}. "Best match" looks a bit closer but it's a much longer run.`,
     );
+    if (shorterIndex(ranked, pickIndex(ranked, starBest)) !== null) parts.push("Shorter pick is the best one under 25 km (15.5 mi).");
   }
   if (routesScored(routes) && routes.every((r) => r.km > RUNNABLE_KM)) {
     // Nov 24 blind review: a 54 km star and nothing said about why there was no short one
@@ -428,7 +429,9 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
     // the star: the best match; on jobs from before Dec 11, the best match
     // short enough to run in one go
     const pick = pickIndex(ranked, Boolean(status?.goal));
-    const place = new Map(sortDrawRoutes(ranked, sort, pick).map((r, at) => [r.index, at]));
+    // the star can be a very long run: the best one most people can do comes right after it
+    const shorter = shorterIndex(ranked, pick);
+    const place = new Map(sortDrawRoutes(ranked, sort, pick, shorter).map((r, at) => [r.index, at]));
     return (
       <div>
         <h1 className="font-pace-heading text-3xl uppercase tracking-wide text-pace-blue sm:text-4xl">
@@ -522,13 +525,16 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
                 // the other cards count on from the best match, skipping the pick: with the
                 // pick ranked fourth the page read "Match #3" then "Match #5" (Nov 12 and 24 reviews)
                 const pickRank = ranked.find((x) => x.index === pick)?.rank ?? -1;
-                const number = rank + 1 - (pickRank > 0 && pickRank < rank ? 1 : 0);
+                const shorterRank = ranked.find((x) => x.index === shorter)?.rank ?? rank;
+                const number = rank + 1 - (pickRank > 0 && pickRank < rank ? 1 : 0) - (shorterRank < rank ? 1 : 0);
                 const title = scored
                   ? rank === 0
                     ? "Best match"
                     : best
                       ? "Our pick"
-                      : `Match #${number}`
+                      : index === shorter
+                        ? "Shorter pick"
+                        : `Match #${number}`
                   : r.label
                     ? LABEL_TEXT[r.label]
                     : `Option ${index + 1}`;

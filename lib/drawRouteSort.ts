@@ -70,16 +70,32 @@ export function pickIndex<R extends Sortable>(ranked: RankedRoute<R>[], starBest
 }
 
 /**
+ * The best match of 25 km or less, when the star is on a longer one; shown
+ * right after the star as "Shorter pick". The star itself stays on the best
+ * looking route: moving it to a shorter near-equal was tried on 8 logos rated
+ * blind (Dec 28) and lost at every margin (6.9 -> 6.7 or lower), and Ralph
+ * picks the longer one too when it looks better. Null when there is none.
+ */
+export function shorterIndex<R extends Sortable>(ranked: RankedRoute<R>[], pick: number | null): number | null {
+  const star = ranked.find((r) => r.index === pick);
+  if (!star || star.route.km <= RUNNABLE_KM) return null;
+  return [...ranked].sort((a, b) => a.rank - b.rank).find((r) => r.route.km <= RUNNABLE_KM)?.index ?? null;
+}
+
+/**
  * The ranked routes in the order the page shows them; distance = shortest
- * first. `first` (the starred version's index) leads the best-match order.
+ * first. `first` (the starred version's index) leads the best-match order,
+ * with `second` (the shorter pick) behind it.
  */
 export function sortDrawRoutes<R extends Sortable>(
   ranked: RankedRoute<R>[],
   mode: DrawSort,
   first: number | null = null,
+  second: number | null = null,
 ): RankedRoute<R>[] {
   if (mode === "best") {
-    return [...ranked].sort((a, b) => Number(b.index === first) - Number(a.index === first) || a.rank - b.rank);
+    const lead = (r: RankedRoute<R>) => (r.index === first ? 0 : r.index === second ? 1 : 2);
+    return [...ranked].sort((a, b) => lead(a) - lead(b) || a.rank - b.rank);
   }
   return [...ranked].sort((a, b) => a.route.km - b.route.km || a.rank - b.rank);
 }
