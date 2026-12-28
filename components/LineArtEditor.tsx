@@ -13,6 +13,20 @@ const SIZES = [
 
 type Tool = "erase" | "pen";
 
+const ICONS: Record<Tool, string[]> = {
+  erase: ["m7 21-4.3-4.3a2.4 2.4 0 0 1 0-3.4l9.6-9.6a2.4 2.4 0 0 1 3.4 0l5.6 5.6a2.4 2.4 0 0 1 0 3.4L13 21z", "m5 11 9 9"],
+  pen: ["M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"],
+};
+const ToolIcon = ({ tool, className }: { tool: Tool; className?: string }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="#fff" stroke="#111827" strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
+    {ICONS[tool].map((d) => (
+      <path key={d} d={d} />
+    ))}
+  </svg>
+);
+
+const brushWidth = (canvas: HTMLCanvasElement, size: number) => Math.max(2, SIZES[size]!.frac * Math.max(canvas.width, canvas.height));
+
 export type LineArtEditorHandle = {
   /** the edited picture as a PNG data URL, or null before the picture has loaded */
   toDataUrl: () => string | null;
@@ -59,6 +73,7 @@ const LineArtEditor = forwardRef<LineArtEditorHandle, { file: File }>(function L
   const undoRef = useRef<ImageData[]>([]);
   const bgRef = useRef<[number, number, number]>([255, 255, 255]);
   const inkRef = useRef<[number, number, number]>([0, 0, 0]);
+  const brushRef = useRef<HTMLDivElement>(null);
   const drawingRef = useRef<{ x: number; y: number } | null>(null);
   const [tool, setTool] = useState<Tool>("erase");
   const [size, setSize] = useState(1);
@@ -125,6 +140,23 @@ const LineArtEditor = forwardRef<LineArtEditorHandle, { file: File }>(function L
     };
   };
 
+  /** the ring is exactly what one touch covers; the icon beside it grows with the size (Ralph, Dec 28) */
+  const showBrush = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const brush = brushRef.current;
+    if (!brush || !ready) return;
+    const canvas = e.currentTarget;
+    const rect = canvas.getBoundingClientRect();
+    const d = brushWidth(canvas, size) * (rect.width / canvas.width);
+    brush.style.display = "block";
+    brush.style.left = `${e.clientX - rect.left}px`;
+    brush.style.top = `${e.clientY - rect.top}px`;
+    brush.style.setProperty("--ring", `${d}px`);
+    brush.style.setProperty("--icon", `${16 + d}px`);
+  };
+  const hideBrush = () => {
+    if (brushRef.current) brushRef.current.style.display = "none";
+  };
+
   const stroke = useCallback(
     (from: { x: number; y: number }, to: { x: number; y: number }) => {
       const c = ctx();
@@ -132,7 +164,7 @@ const LineArtEditor = forwardRef<LineArtEditorHandle, { file: File }>(function L
       if (!c || !canvas) return;
       const [r, g, b] = tool === "erase" ? bgRef.current : inkRef.current;
       c.strokeStyle = `rgb(${r},${g},${b})`;
-      c.lineWidth = Math.max(2, SIZES[size]!.frac * Math.max(canvas.width, canvas.height));
+      c.lineWidth = brushWidth(canvas, size);
       c.lineCap = "round";
       c.lineJoin = "round";
       c.beginPath();
@@ -145,6 +177,7 @@ const LineArtEditor = forwardRef<LineArtEditorHandle, { file: File }>(function L
 
   const onDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!ready) return;
+    showBrush(e);
     e.currentTarget.setPointerCapture(e.pointerId);
     pushUndo();
     const p = toCanvas(e);
@@ -152,14 +185,17 @@ const LineArtEditor = forwardRef<LineArtEditorHandle, { file: File }>(function L
     stroke(p, p);
   };
   const onMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    showBrush(e);
     const last = drawingRef.current;
     if (!last) return;
     const p = toCanvas(e);
     stroke(last, p);
     drawingRef.current = p;
   };
-  const onUp = () => {
+  const onUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
     drawingRef.current = null;
+    // a finger that is lifted points nowhere; a mouse still does
+    if (e.pointerType === "touch") hideBrush();
   };
 
   const undo = () => {
@@ -177,10 +213,12 @@ const LineArtEditor = forwardRef<LineArtEditorHandle, { file: File }>(function L
     <button
       type="button"
       onClick={() => setTool(t)}
-      className={`pace-tap rounded border px-3 py-1.5 text-xs font-semibold ${
+      aria-pressed={tool === t}
+      className={`pace-tap inline-flex items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-semibold ${
         tool === t ? "border-pace-blue bg-pace-blue text-white" : "border-pace-line bg-pace-white text-pace-ink"
       }`}
     >
+      <ToolIcon tool={t} className="h-4 w-4" />
       {label}
     </button>
   );
@@ -224,15 +262,24 @@ const LineArtEditor = forwardRef<LineArtEditorHandle, { file: File }>(function L
         {loadError ? (
           <p className="p-6 text-sm text-red-700">Couldn&apos;t open that picture. Try a PNG or JPG.</p>
         ) : (
-          <canvas
-            ref={canvasRef}
-            onPointerDown={onDown}
-            onPointerMove={onMove}
-            onPointerUp={onUp}
-            onPointerCancel={onUp}
-            aria-label="Your picture - draw on it to edit"
-            className="max-h-[60vh] max-w-full cursor-crosshair touch-none bg-white"
-          />
+          <div className="relative flex max-w-full">
+            <canvas
+              ref={canvasRef}
+              onPointerDown={onDown}
+              onPointerMove={onMove}
+              onPointerUp={onUp}
+              onPointerCancel={onUp}
+              onPointerLeave={hideBrush}
+              aria-label="Your picture - draw on it to edit"
+              className="max-h-[60vh] max-w-full cursor-none touch-none bg-white"
+            />
+            <div ref={brushRef} data-brush={tool} aria-hidden className="pointer-events-none absolute hidden">
+              <span className="absolute h-[var(--ring)] w-[var(--ring)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-pace-ink bg-white/40 shadow-[0_0_0_1px_#fff]" />
+              <span className="absolute bottom-[calc(var(--ring)*0.2)] left-[calc(var(--ring)*0.2)] h-[var(--icon)] w-[var(--icon)]">
+                <ToolIcon tool={tool} className="h-full w-full" />
+              </span>
+            </div>
+          </div>
         )}
       </div>
     </div>
