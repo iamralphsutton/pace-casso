@@ -39,7 +39,7 @@ function Seal({ top, big, under, color, ink = "#fff", off, label, className }: {
           {big}
         </text>
         {under ? (
-          <text x="50" y="75" fontSize="13">
+          <text x="50" y="75" fontSize={under.length > 4 ? 11 : 13}>
             {under}
           </text>
         ) : null}
@@ -57,8 +57,8 @@ export function BadgeSeal({ badge, off, className = "h-12" }: { badge: Badge; of
   const { kind, at, name, how } = badge;
   return (
     <Seal
-      big={at === 1 ? (kind === "run" ? "1ST" : "NEW") : String(at)}
-      under={kind === "run" ? (at === 1 ? "PCR" : "PCRS") : "ART"}
+      big={at === 1 ? "1ST" : String(at)}
+      under={kind === "run" ? (at === 1 ? "PCR" : "PCRS") : "GALLERY"}
       color={COLOR[`${kind}${at}`]}
       off={off}
       label={off ? `Not yet: ${how}` : `Badge: ${name}`}
@@ -105,7 +105,7 @@ export function MyBadges({ runs, art, first50 }: { runs: Ran; art?: number; firs
                 ? "Run your first route to start."
                 : `${more} more to ${badge.name}.`
               : badge.at === 1
-                ? "Get a route in the Gallery for New art."
+                ? "Get a route in the Gallery for your first Gallery PCR."
                 : `${more} more to ${badge.name}.`,
           )
           .join(" ") || "You have them all. Wow."}

@@ -13,12 +13,12 @@ assert.deepStrictEqual(names(runs(100)), ["First PCR", "10 PCRs", "25 PCRs", "50
 // routes in the Gallery, also without a single run; running your own drawing is a PCR like any other
 const art = (n: number) => earnedBadges([], n).map((b) => b.name);
 assert.deepStrictEqual(names(runs(2, "own-a")), ["First PCR"]);
-assert.deepStrictEqual(art(1), ["New art"]);
-assert.deepStrictEqual(art(5), ["New art", "5 new art"]);
+assert.deepStrictEqual(art(1), ["Gallery PCR"]);
+assert.deepStrictEqual(art(5), ["Gallery PCR", "5 Gallery PCRs"]);
 
-assert.deepStrictEqual(topBadges(runs(12), 5).map((b) => b.name), ["10 PCRs", "5 new art"]);
+assert.deepStrictEqual(topBadges(runs(12), 5).map((b) => b.name), ["10 PCRs", "5 Gallery PCRs"]);
 assert.deepStrictEqual(topBadges([]), []);
-assert.deepStrictEqual(nextBadges(runs(7)).map((n) => [n.badge.name, n.more]), [["10 PCRs", 3], ["New art", 1]]);
-assert.deepStrictEqual(nextBadges(runs(100)).map((n) => n.badge.name), ["New art"], "nothing left to run for");
+assert.deepStrictEqual(nextBadges(runs(7)).map((n) => [n.badge.name, n.more]), [["10 PCRs", 3], ["Gallery PCR", 1]]);
+assert.deepStrictEqual(nextBadges(runs(100)).map((n) => n.badge.name), ["Gallery PCR"], "nothing left to run for");
 assert.strictEqual(new Set(BADGES.map((b) => b.name)).size, BADGES.length);
 console.log("badges ok");

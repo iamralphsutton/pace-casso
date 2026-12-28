@@ -16,7 +16,7 @@ export const BADGES: Badge[] = [
   ...ART.map((at): Badge => ({
     kind: "art",
     at,
-    name: at === 1 ? "New art" : `${at} new art`,
+    name: at === 1 ? "Gallery PCR" : `${at} Gallery PCRs`,
     how: at === 1 ? "Get a route in the Gallery" : `Get ${at} routes in the Gallery`,
   })),
 ];
