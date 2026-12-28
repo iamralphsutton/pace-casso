@@ -14,7 +14,7 @@ for (const p of DEMO_RUNNERS) {
     assert.ok(existsSync(`public/curated/${r.routeId}.png`), `no picture for ${r.routeId}`);
   }
 }
-assert.strictEqual(DEMO_RUNNERS.reduce((n, p) => n + p.runs.length, 0), DEMO_RUNNERS_ON ? 30 : 0, "a route id is misspelled");
+assert.strictEqual(DEMO_RUNNERS.reduce((n, p) => n + p.runs.length, 0), DEMO_RUNNERS_ON ? 36 : 0, "a route id is misspelled");
 assert.strictEqual(demoRunner("nope"), null);
 assert.strictEqual(runLink("draw-nike"), "/rewards#draw-nike");
 assert.strictEqual(runLink("catalog-heart"), "/gallery#catalog-heart");

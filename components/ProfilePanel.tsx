@@ -8,6 +8,7 @@ import { kmAndMiles, runClock, runProblemText } from "../lib/runMessages";
 import { formatDistance } from "../lib/runnerProfile";
 import { editedPoints } from "../lib/editedRoutes";
 import { routeFile } from "../lib/routeFile";
+import { MyBadges } from "./Badges";
 import PcrCard, { Avatar } from "./PcrCard";
 import SendRoute from "./SendRoute";
 import SharePcr from "./SharePcr";
@@ -15,7 +16,7 @@ import ProfileForm, { type Details } from "./ProfileForm";
 
 type Me = {
   mail?: boolean;
-  user: { name: string; email?: string; city?: string; photo: string | null; slug?: string; shown: boolean; passkeys: number } | null;
+  user: { name: string; email?: string; city?: string; photo: string | null; slug?: string; shown: boolean; first50?: boolean; passkeys: number } | null;
   runs: SavedRun[];
   /** routes from their own drawings */
   routes: OwnRoute[];
@@ -407,6 +408,10 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
           </form>
         </Box>
       ) : null}
+
+      <Box title="My badges">
+        <MyBadges runs={runs} first50={user.first50} />
+      </Box>
 
       <Box title="My PCRs">
         <p className="mt-1 text-xs text-pace-muted">PCR = a PaceCasso route you ran.</p>

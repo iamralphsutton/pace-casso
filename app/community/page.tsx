@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import MarketingNav from "../../components/MarketingNav";
 import SiteFooter from "../../components/SiteFooter";
-import { Avatar, First50Badge, RoutePicture } from "../../components/PcrCard";
+import { BadgeSeal, First50Seal } from "../../components/Badges";
+import { Avatar, RoutePicture } from "../../components/PcrCard";
 import { runLink } from "../../lib/allRuns";
 import { DEMO_RUNNERS } from "../../lib/demoRunners";
+import { topBadges } from "../../lib/badges";
 import { kv } from "../../lib/kv";
 import { communityProfiles, type PublicProfile } from "../../lib/profiles";
 import { kmAndMiles } from "../../lib/runMessages";
@@ -65,7 +67,12 @@ export default async function CommunityPage() {
                         <span className="block">
                           {p.runs.length} {p.runs.length === 1 ? "PCR" : "PCRs"} · {kmAndMiles(p.runs.reduce((s, r) => s + r.runM, 0))}
                         </span>
-                        {p.first50 ? <First50Badge /> : null}
+                        <span className="mt-2 flex items-center gap-1.5">
+                          {p.first50 ? <First50Seal className="h-14" /> : null}
+                          {topBadges(p.runs).map((b) => (
+                            <BadgeSeal key={b.name} badge={b} className="h-14" />
+                          ))}
+                        </span>
                       </span>
                     </Link>
                     {/* a plain link: the gallery opens the map named after the # when its page loads */}

@@ -15,6 +15,7 @@ import {
   endSession,
   friendArrived,
   getPhoto,
+  isFirst50,
   linksForEmail,
   linkUser,
   listOwnRoutes,
@@ -61,17 +62,18 @@ export async function GET(req: Request) {
     const token = sessionToken(req);
     const user = await sessionUser(store, token);
     if (!user || !token) return json({ mail: mailOn(), user: null, runs: [], routes: [], friends: [] });
-    const [photo, runs, routes, friends] = await Promise.all([
+    const [photo, runs, routes, friends, first50] = await Promise.all([
       user.hasPhoto ? getPhoto(store, user.id) : null,
       listRuns(store, user.id),
       listOwnRoutes(store, user.id),
       waitingFriends(store, user),
+      user.shown && user.slug ? isFirst50(store, user.slug) : false,
       renewSession(store, user, token),
       // profiles from before Dec 26 are not in the list of addresses yet
       noteEmail(store, user.id, user.email, user.email),
     ]);
     const { name, email, city, slug, shown } = user;
-    return json({ mail: mailOn(), user: { name, email, city, photo, slug, shown: Boolean(shown), passkeys: user.passkeys.length }, runs, routes, friends }, 200, sessionCookie(token));
+    return json({ mail: mailOn(), user: { name, email, city, photo, slug, shown: Boolean(shown), first50, passkeys: user.passkeys.length }, runs, routes, friends }, 200, sessionCookie(token));
   } catch (e) {
     console.error("profile read failed", e);
     return no(OOPS, 500);

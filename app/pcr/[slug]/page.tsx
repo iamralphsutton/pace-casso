@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import MarketingNav from "../../../components/MarketingNav";
 import SiteFooter from "../../../components/SiteFooter";
-import PcrCard, { Avatar, First50Badge } from "../../../components/PcrCard";
+import { BadgeRow } from "../../../components/Badges";
+import PcrCard, { Avatar } from "../../../components/PcrCard";
 import { runLink } from "../../../lib/allRuns";
 import { demoRunner } from "../../../lib/demoRunners";
 import { kv } from "../../../lib/kv";
@@ -51,9 +52,9 @@ export default async function PcrGalleryPage({ params }: Props) {
                 {p.runs.length} {p.runs.length === 1 ? "PCR" : "PCRs"}
                 {meters ? ` · ${kmAndMiles(meters)}` : ""}
               </p>
-              {p.first50 ? <First50Badge /> : null}
             </div>
           </div>
+          <BadgeRow runs={p.runs} first50={p.first50} />
           <p className="mt-4 text-xs text-pace-muted">PCR = a PaceCasso route they actually ran.</p>
           {p.runs.length ? (
             <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
