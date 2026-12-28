@@ -1,11 +1,13 @@
-import { kv } from "../../../lib/kv";
+import { kv, type Kv } from "../../../lib/kv";
 import { mailOn, mailPage, sendMail } from "../../../lib/mail";
 import { addOptions, addPasskey, signIn, signInOptions, siteOf } from "../../../lib/passkeys";
 import { sessionCookie, sessionToken, tooMany } from "../../../lib/profileRequest";
 import { cleanEmail, cleanPoints } from "../../../lib/rewards";
 import { loadDrawJob } from "../../../lib/drawJob";
 import { cleanLine, sameDrawing } from "../../../lib/routeEdit";
-import { isOwnerProfile, sendToGallery, takeBack } from "../../../lib/galleryStore";
+import { entriesOf, isOwnerProfile, sendToGallery, takeBack } from "../../../lib/galleryStore";
+import { getRun } from "../../../lib/allRuns";
+import { followerCount, followsOf, GALLERY, likesOf, runId } from "../../../lib/social";
 import {
   addFriend,
   addRun,
@@ -17,6 +19,7 @@ import {
   friendArrived,
   galleryStatus,
   getPhoto,
+  getUser,
   isFirst50,
   linksForEmail,
   linkUser,
@@ -38,6 +41,7 @@ import {
   signOutEverywhere,
   startSession,
   waitingFriends,
+  type SavedRun,
   type User,
 } from "../../../lib/profiles";
 
@@ -57,6 +61,18 @@ function details(body: Record<string, unknown>): { name: string; email?: string;
   return { name, email, city };
 }
 const OOPS = "Something went wrong on our side. Please try again in a minute.";
+
+/** the names behind the likes on someone's runs, and all their likes together. Only the runner gets the names */
+async function likesFor(store: Kv, user: User, runs: SavedRun[]) {
+  const [mine, gallery, entries] = await Promise.all([user.slug ? likesOf(store, user.slug) : new Map<string, string[]>(), likesOf(store, GALLERY), entriesOf(store, user.id)]);
+  const names = new Map(await Promise.all([...new Set([...mine.values()].flat())].slice(0, 100).map(async (id) => [id, (await getUser(store, id))?.name] as const)));
+  const withLikes = runs.map((r) => {
+    const who = mine.get(runId(user.id, r.key ?? `${r.routeId}:${r.at}`)) ?? [];
+    return { ...r, brand: getRun(r.routeId)?.brand, likes: who.length, likedBy: who.flatMap((id) => names.get(id) ?? []).slice(0, 20) };
+  });
+  const onRoutes = entries.reduce((n, e) => n + (e.status === "yes" ? (gallery.get(e.id)?.length ?? 0) : 0), 0);
+  return { runs: withLikes, likes: onRoutes + withLikes.reduce((n, r) => n + (r.hidden ? 0 : r.likes), 0) };
+}
 
 /** who is signed in, and their runs */
 export async function GET(req: Request) {
@@ -79,10 +95,10 @@ export async function GET(req: Request) {
       noteEmail(store, user.id, user.email, user.email),
     ]);
     const { name, email, city, slug, shown } = user;
-    const sent = await galleryStatus(store, user.id, routes);
+    const [sent, liked, followers, follows] = await Promise.all([galleryStatus(store, user.id, routes), likesFor(store, user, runs), slug ? followerCount(store, slug) : 0, followsOf(store, user.id)]);
     // to pick from when adding a run
     const runners = gallery.map((r) => ({ id: r.id, title: `${r.title} by ${r.by?.name}`, km: r.distanceKm }));
-    return json({ mail: mailOn(), user: { name, email, city, photo, slug, shown: Boolean(shown), first50, owner, passkeys: user.passkeys.length }, runs, routes, sent, runners, friends }, 200, sessionCookie(token));
+    return json({ mail: mailOn(), user: { name, email, city, photo, slug, shown: Boolean(shown), first50, owner, passkeys: user.passkeys.length, likes: liked.likes, followers, follows: follows.size }, runs: liked.runs, routes, sent, runners, friends }, 200, sessionCookie(token));
   } catch (e) {
     console.error("profile read failed", e);
     return no(OOPS, 500);

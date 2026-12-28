@@ -19,8 +19,8 @@ import ProfileForm, { type Details } from "./ProfileForm";
 
 type Me = {
   mail?: boolean;
-  user: { name: string; email?: string; city?: string; photo: string | null; slug?: string; shown: boolean; first50?: boolean; /** this is Ralph: he approves routes here */ owner?: boolean; passkeys: number } | null;
-  runs: SavedRun[];
+  user: { name: string; email?: string; city?: string; photo: string | null; slug?: string; shown: boolean; first50?: boolean; /** this is Ralph: he approves routes here */ owner?: boolean; passkeys: number; likes?: number; followers?: number; follows?: number } | null;
+  runs: (SavedRun & { brand?: string; likes?: number; likedBy?: string[] })[];
   /** where each own route stands with the Gallery */
   sent?: Record<string, "waiting" | "yes" | "no">;
   /** other runners' routes from the Gallery, to add a run of */
@@ -101,6 +101,8 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
   const [friendLink, setFriendLink] = useState<{ name: string; link: string } | null>(null);
   const [routeId, setRouteId] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  /** sent here by a like or follow button */
+  const [joining, setJoining] = useState(false);
   const [leaving, setLeaving] = useState<"sign-out" | "sign-out-everywhere" | "delete" | null>(null);
 
   const load = useCallback(async () => {
@@ -119,6 +121,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
   useEffect(() => {
     void load();
     const read = () => {
+      setJoining(window.location.hash === "#join");
       const drawn = window.location.hash.match(/^#save=([0-9a-f]{32})-(\d)$/);
       if (drawn) setSaving({ job: drawn[1], index: Number(drawn[2]) });
       const token = window.location.hash.match(/^#open=([\w-]+)$/)?.[1];
@@ -295,6 +298,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
         <p className="mt-3 text-sm leading-relaxed">All your PCRs (PaceCasso routes you ran) in one place. No password.</p>
         {status}
         {openBox}
+        {joining ? <p className="mt-4 text-sm font-semibold">Make a free profile to like runs and follow runners. A name is all it takes.</p> : null}
         {saving ? <p className="mt-4 text-sm font-semibold">Make a profile or sign in to save your route.</p> : null}
         <Box title="Make a profile">
           <ProfileForm
@@ -360,6 +364,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
     [(meters / 1000).toFixed(1), "km"],
     [(meters / 1609.344).toFixed(1), "miles"],
     [String(rewards), rewards === 1 ? "reward" : "rewards"],
+    [String(user.followers ?? 0), user.followers === 1 ? "follower" : "followers"],
   ];
   const page = user.slug ? `${window.location.origin}/pcr/${user.slug}` : "";
   const share = async () => {
@@ -392,6 +397,11 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
           </div>
         ))}
       </dl>
+      <p className="mt-4 text-sm">
+        <Link href="/community?feed=following" className="font-semibold text-pace-blue underline underline-offset-2">
+          {user.follows ? `See what the ${user.follows === 1 ? "runner" : `${user.follows} runners`} you follow ran` : "Find runners to follow"}
+        </Link>
+      </p>
       {status}
       {openBox}
 
@@ -454,7 +464,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
       ) : null}
 
       <Box title="My badges">
-        <MyBadges runs={runs} art={Object.values(sent).filter((s) => s === "yes").length} first50={user.first50} />
+        <MyBadges runs={runs} art={Object.values(sent).filter((s) => s === "yes").length} likes={user.likes} first50={user.first50} />
       </Box>
 
       <Box title="My PCRs">
@@ -466,6 +476,12 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
                 {r.reward ? (
                   <span className="mt-1 text-xs">
                     {r.reward.practice ? "Practice code" : "Code"}: <span className="block select-all whitespace-nowrap font-mono font-bold">{r.reward.code}</span>
+                  </span>
+                ) : null}
+                {r.likes ? (
+                  <span className="mt-1 break-words text-xs">
+                    <span aria-hidden className="text-red-600">♥</span> {r.likes} {r.likes === 1 ? "like" : "likes"}
+                    {r.likedBy?.length ? `: ${r.likedBy.slice(0, 3).join(", ")}${r.likes > Math.min(3, r.likedBy.length) ? ` and ${r.likes - Math.min(3, r.likedBy.length)} more` : ""}` : ""}
                   </span>
                 ) : null}
                 <SharePcr run={r} />

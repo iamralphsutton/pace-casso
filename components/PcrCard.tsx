@@ -21,10 +21,10 @@ export function Avatar({ photo, name, className }: { photo: string | null | unde
 }
 
 /** the routes are all in New York, so the day is New York's */
-const day = (at: number) => new Date(at).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "America/New_York" });
+export const day = (at: number) => new Date(at).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "America/New_York" });
 
 /** the route on its map: a picture we made, or one put together here for a runner's drawing */
-export function RoutePicture({ run }: { run: PublicRun }) {
+export function RoutePicture({ run }: { run: Pick<PublicRun, "line" | "routeId"> }) {
   return run.line ? (
     <RouteMap line={run.line} />
   ) : (
@@ -33,7 +33,7 @@ export function RoutePicture({ run }: { run: PublicRun }) {
 }
 
 /** one PCR (PaceCasso route someone ran); used on the profile and on public pages. `href`: where others can run it too */
-export default function PcrCard({ run, href, extra, dim, children }: { run: PublicRun; href?: string | null; extra?: string; dim?: boolean; children?: ReactNode }) {
+export default function PcrCard({ run, href, extra, dim, children }: { run: Omit<PublicRun, "id">; href?: string | null; extra?: string; dim?: boolean; children?: ReactNode }) {
   return (
     <li className="flex flex-col overflow-hidden rounded-xl border border-pace-line bg-pace-white">
       <div className={`relative aspect-square w-full ${dim ? "opacity-40" : ""}`}>

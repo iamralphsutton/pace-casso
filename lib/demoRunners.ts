@@ -1,5 +1,6 @@
 import { getRun } from "./allRuns";
 import type { PublicProfile } from "./profiles";
+import { runId } from "./social";
 
 /**
  * DUMMY DATA, for presenting the site (Ralph, Dec 28 2026). None of these
@@ -37,7 +38,7 @@ export const DEMO_RUNNERS: PublicProfile[] = !DEMO_RUNNERS_ON
       first50: true,
       runs: runs.flatMap(([routeId, day, extraM]) => {
         const route = getRun(routeId);
-        return route ? [{ routeId, title: route.title, at: Date.parse(`${day}T14:00:00Z`), runM: route.distanceKm * 1000 + extraM }] : [];
+        return route ? [{ id: runId(slug, `${routeId}:${day}`), brand: route.brand, routeId, title: route.title, at: Date.parse(`${day}T14:00:00Z`), runM: route.distanceKm * 1000 + extraM }] : [];
       }),
     }));
 export const demoRunner = (slug: string) => DEMO_RUNNERS.find((p) => p.slug === slug) ?? null;

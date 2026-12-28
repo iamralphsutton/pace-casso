@@ -41,6 +41,9 @@ export default function PrivacyPage() {
             <strong className="text-pace-ink">What others can see.</strong>{" "}Nothing, unless you go public. Then: your name, picture, city, the routes you ran with dates and distances, and the routes you made. Never your email, codes or times. Hide a run or a route, or go private again, any time. A route you submit to the Gallery shows there with your name once we say yes, even if your page is private. Take it out whenever you like.
           </p>
           <p className="mt-4 text-sm leading-relaxed text-pace-muted">
+            <strong className="text-pace-ink">Likes and follows.</strong>{" "}Everyone sees how many likes and followers there are. Only the runner sees your name when you like their run. Nobody sees who you follow. It all goes when you delete your profile.
+          </p>
+          <p className="mt-4 text-sm leading-relaxed text-pace-muted">
             Hit Delete my profile and your profile, runs, routes and codes are gone. Only the scrambled fingerprints stay, so a run can&apos;t be used twice. Pictures you uploaded to draw are separate: email us and we&apos;ll remove them.
           </p>
 

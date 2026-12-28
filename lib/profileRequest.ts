@@ -3,7 +3,7 @@ import type { Kv } from "./kv";
 import { SESSION_DAYS } from "./profiles";
 
 /** what the profile endpoints share: the sign-in cookie and the limit on tries */
-const COOKIE = "pc_profile";
+export const COOKIE = "pc_profile";
 
 export function sessionToken(req: Request): string | null {
   const m = (req.headers.get("cookie") ?? "").match(new RegExp(`(?:^|;\\s*)${COOKIE}=([\\w-]{20,100})(?:;|$)`));

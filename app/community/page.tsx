@@ -2,13 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import MarketingNav from "../../components/MarketingNav";
 import SiteFooter from "../../components/SiteFooter";
+import Feed from "../../components/Feed";
+import { FollowButton } from "../../components/SocialButtons";
 import { BadgeSeal, First50Seal } from "../../components/Badges";
 import { Avatar, RoutePicture } from "../../components/PcrCard";
 import { runLink } from "../../lib/allRuns";
 import { DEMO_RUNNERS } from "../../lib/demoRunners";
 import { topBadges } from "../../lib/badges";
+import { feedOf, followingFeed } from "../../lib/feed";
+import { getViewer } from "../../lib/viewer";
 import { kv } from "../../lib/kv";
-import { communityProfiles, type PublicProfile } from "../../lib/profiles";
+import { communityProfiles, withSocial, type PublicProfile } from "../../lib/profiles";
 import { kmAndMiles } from "../../lib/runMessages";
 
 export const metadata: Metadata = {
@@ -24,7 +28,8 @@ export const dynamic = "force-dynamic";
  * "people can run and save their own PCR galleries and then decide if they
  * want them public"). Nothing is sent in by email any more.
  */
-export default async function CommunityPage() {
+export default async function CommunityPage({ searchParams }: { searchParams: Promise<{ feed?: string }> }) {
+  const following = (await searchParams).feed === "following";
   const store = kv();
   const real: PublicProfile[] = store
     ? await communityProfiles(store).catch((e) => {
@@ -32,7 +37,14 @@ export default async function CommunityPage() {
         return [];
       })
     : [];
-  const people = [...real, ...DEMO_RUNNERS];
+  const failed = (e: unknown) => {
+    console.error("likes or feed not read", e);
+    return null;
+  };
+  const [viewer, made] = await Promise.all([getViewer(store), store ? Promise.all(DEMO_RUNNERS.map((p) => withSocial(store, p))).catch(failed) : null]);
+  const people = [...real, ...(made ?? DEMO_RUNNERS)];
+  const feed = !following ? feedOf(people, 8) : store && viewer ? ((await followingFeed(store, viewer.userId).catch(failed)) ?? []) : [];
+  const tab = (on: boolean) => `pace-tap rounded border px-4 font-bebas text-sm tracking-[0.1em] ${on ? "border-pace-blue bg-pace-blue text-white" : "border-pace-line bg-pace-white hover:border-pace-blue"}`;
   return (
     <>
       <MarketingNav />
@@ -43,7 +55,37 @@ export default async function CommunityPage() {
             Who ran what. A PCR is a PaceCasso route someone really ran.
           </p>
 
-          <h2 className="mt-8 font-pace-heading text-xl uppercase tracking-wide">PCR galleries</h2>
+          <h2 id="feed" className="mt-8 font-pace-heading text-xl uppercase tracking-wide">Latest runs</h2>
+          <div className="mt-3 flex gap-2">
+            <Link href="/community" scroll={false} aria-current={following ? undefined : "page"} className={tab(!following)}>
+              Everyone
+            </Link>
+            <Link href="/community?feed=following" scroll={false} aria-current={following ? "page" : undefined} className={tab(following)}>
+              Following
+            </Link>
+          </div>
+          {feed.length ? (
+            <Feed items={feed} viewer={viewer} />
+          ) : (
+            <p className="mt-4 rounded-xl border border-pace-line bg-pace-white p-4 text-sm">
+              {!following ? (
+                "No runs yet. Go be first!"
+              ) : !viewer ? (
+                <>
+                  <a href="/profile#join" className="font-semibold text-pace-blue underline underline-offset-2">
+                    Make a free profile
+                  </a>{" "}
+                  and follow a few runners. Their runs show up here.
+                </>
+              ) : viewer.follows.size ? (
+                "Nothing yet from the people you follow."
+              ) : (
+                "You don't follow anyone yet. Pick a few below."
+              )}
+            </p>
+          )}
+
+          <h2 className="mt-10 font-pace-heading text-xl uppercase tracking-wide">Runners</h2>
           {people.length ? (
             <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
               {people.map((p) => {
@@ -75,6 +117,11 @@ export default async function CommunityPage() {
                         </span>
                       </span>
                     </Link>
+                    {viewer?.slug === p.slug ? null : (
+                      <span className="flex flex-wrap items-center gap-2 px-3 pb-3">
+                        <FollowButton slug={p.slug} name={p.name} on={viewer?.follows.has(p.slug) ?? false} signedIn={Boolean(viewer)} />
+                      </span>
+                    )}
                     {/* a plain link: the gallery opens the map named after the # when its page loads */}
                     {href ? (
                       <a href={href} className="flex min-h-11 flex-col justify-center border-t border-pace-line px-3 py-2 text-sm font-semibold leading-tight text-pace-blue">

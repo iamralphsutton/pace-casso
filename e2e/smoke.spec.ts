@@ -204,6 +204,28 @@ test.describe("smoke", () => {
     await expect(page.locator("#city-picker")).toBeVisible({ timeout: 30_000 });
   });
 
+  test("like and follow need a profile, then fill the feed", async ({ page }) => {
+    await page.goto("/community");
+    await page.getByRole("link", { name: /^Follow .*Needs a free profile/ }).first().click();
+    await expect(page.getByText("Make a free profile to like runs and follow runners.")).toBeVisible();
+    await page.locator("#profile-name").fill("Tester");
+    await page.getByRole("button", { name: "Make my profile" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Tester" })).toBeVisible();
+    await page.getByRole("link", { name: "Find runners to follow" }).click();
+    await expect(page.getByText("You don't follow anyone yet.")).toBeVisible();
+    await page.getByRole("button", { name: /^Follow / }).first().click();
+    await expect(page.getByRole("button", { name: /^Unfollow / })).toHaveCount(1);
+    const heart = page.getByRole("button", { name: /^Like / }).first();
+    await heart.click();
+    await expect(page.locator('button[aria-pressed="true"]')).toBeEnabled();
+    await page.goto("/gallery");
+    await page.getByRole("button", { name: /^Like / }).first().click();
+    await expect(page.locator('button[aria-pressed="true"]')).toBeEnabled();
+    await page.reload();
+    await expect(page.locator('button[aria-pressed="true"]')).toHaveCount(1);
+    await expect(page.locator("ol li").first()).toBeVisible();
+  });
+
   test("help page loads", async ({ page }) => {
     await page.goto("/help");
     await expect(

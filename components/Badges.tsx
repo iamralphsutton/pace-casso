@@ -10,6 +10,15 @@ const COLOR: Record<string, string> = {
   art1: "#0b8f9c",
   art5: "#0b8f9c",
   art10: "#0b8f9c",
+  extra0: "#2f7fb8",
+  extra1: "#c2185b",
+  extra2: "#4d8b31",
+  extra3: "#b3590a",
+  extra4: "#5b3fc4",
+  extra5: "#a11d33",
+  extra6: "#00796b",
+  extra7: "#37474f",
+  extra8: "#d6336c",
 };
 
 /** the scalloped edge of a seal */
@@ -54,11 +63,11 @@ export function First50Seal({ className = "h-12" }: { className?: string }) {
 }
 
 export function BadgeSeal({ badge, off, className = "h-12" }: { badge: Badge; off?: boolean; className?: string }) {
-  const { kind, at, name, how } = badge;
+  const { kind, at, name, how, big, under } = badge;
   return (
     <Seal
-      big={at === 1 ? "1ST" : String(at)}
-      under={kind === "run" ? (at === 1 ? "PCR" : "PCRS") : "GALLERY"}
+      big={big}
+      under={under}
       color={COLOR[`${kind}${at}`]}
       off={off}
       label={off ? `Not yet: ${how}` : `Badge: ${name}`}
@@ -67,11 +76,11 @@ export function BadgeSeal({ badge, off, className = "h-12" }: { badge: Badge; of
   );
 }
 
-type Ran = { routeId: string }[];
+type Ran = Parameters<typeof earnedBadges>[0];
 
 /** the badges on a public page: only what they have */
-export function BadgeRow({ runs, art, first50 }: { runs: Ran; art?: number; first50?: boolean }) {
-  const got = earnedBadges(runs, art);
+export function BadgeRow({ runs, art, likes, first50 }: { runs: Ran; art?: number; likes?: number; first50?: boolean }) {
+  const got = earnedBadges(runs, art, likes);
   if (!got.length && !first50) return null;
   return (
     <ul aria-label="Badges" className="mt-5 flex flex-wrap gap-x-4 gap-y-3">
@@ -92,8 +101,8 @@ function Item({ name, seal, off }: { name: string; seal: React.ReactNode; off?: 
 }
 
 /** all of them on your own profile, the ones to go for in grey */
-export function MyBadges({ runs, art, first50 }: { runs: Ran; art?: number; first50?: boolean }) {
-  const got = new Set(earnedBadges(runs, art).map((b) => b.name));
+export function MyBadges({ runs, art, likes, first50 }: { runs: Ran; art?: number; likes?: number; first50?: boolean }) {
+  const got = new Set(earnedBadges(runs, art, likes).map((b) => b.name));
   const next = nextBadges(runs, art);
   return (
     <>
@@ -112,8 +121,21 @@ export function MyBadges({ runs, art, first50 }: { runs: Ran; art?: number; firs
       </p>
       <ul aria-label="Badges" className="mt-4 flex flex-wrap gap-x-4 gap-y-4">
         {first50 ? <Item name="1st 50" seal={<First50Seal className="h-20" />} /> : null}
-        {BADGES.map((b) => (
+        {BADGES.filter((b) => b.kind !== "extra").map((b) => (
           <Item key={b.name} name={b.name} off={!got.has(b.name)} seal={<BadgeSeal badge={b} off={!got.has(b.name)} className="h-20" />} />
+        ))}
+      </ul>
+      <h3 className="mt-6 font-bebas text-lg tracking-[0.08em]">Extras</h3>
+      {/* how to get each one is written out: a phone has no tooltips */}
+      <ul aria-label="Extra badges" className="mt-2 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+        {BADGES.filter((b) => b.kind === "extra").map((b) => (
+          <li key={b.name} className="flex items-center gap-3">
+            <BadgeSeal badge={b} off={!got.has(b.name)} className="h-16" />
+            <span className="text-sm">
+              <strong className="block">{b.name}</strong>
+              <span className="text-xs text-pace-muted">{got.has(b.name) ? "Got it!" : `${b.how}.`}</span>
+            </span>
+          </li>
         ))}
       </ul>
     </>

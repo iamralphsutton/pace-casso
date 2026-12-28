@@ -3,7 +3,7 @@
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { CuratedRun } from "../lib/curatedManhattanRuns";
 import type { CardReward } from "../lib/rewardCampaigns";
 import { formatDistance } from "../lib/distance";
@@ -34,7 +34,7 @@ const REWARD_LABEL: Record<CardReward["status"], string> = {
  * of the actual route — sending it to a watch or app lives inside the preview, so nobody
  * gets a surprise download from a single click.
  */
-export default function CuratedRunCard({ run, reward }: { run: CuratedRun; reward?: CardReward }) {
+export default function CuratedRunCard({ run, reward, like }: { run: CuratedRun; reward?: CardReward; /** its like button */ like?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const closeButton = useRef<HTMLButtonElement>(null);
   /** this person's own version of the route, when they changed it */
@@ -80,11 +80,13 @@ export default function CuratedRunCard({ run, reward }: { run: CuratedRun; rewar
   }, [open, close]);
 
   return (
-    <>
+    <div className="relative flex flex-col">
+      {/* beside the card, not in it: a button cannot hold another one */}
+      {like ? <div className="absolute right-2 top-2 z-10 rounded-full border border-pace-line bg-pace-white shadow-sm">{like}</div> : null}
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="pace-card-editorial group flex flex-col overflow-hidden text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pace-yellow focus-visible:ring-offset-2"
+        className="pace-card-editorial group flex flex-1 flex-col overflow-hidden text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pace-yellow focus-visible:ring-offset-2"
         title={`Preview ${run.title} on the map`}
       >
         <div className="relative aspect-square w-full overflow-hidden bg-white">
@@ -228,6 +230,6 @@ export default function CuratedRunCard({ run, reward }: { run: CuratedRun; rewar
           onClose={() => setEditing(false)}
         />
       ) : null}
-    </>
+    </div>
   );
 }

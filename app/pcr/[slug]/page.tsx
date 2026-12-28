@@ -7,21 +7,17 @@ import SiteFooter from "../../../components/SiteFooter";
 import { BadgeRow } from "../../../components/Badges";
 import PcrCard, { Avatar } from "../../../components/PcrCard";
 import { runLink } from "../../../lib/allRuns";
-import { demoRunner } from "../../../lib/demoRunners";
+import { anyProfile } from "../../../lib/feed";
 import { kv } from "../../../lib/kv";
 import RouteMap from "../../../components/RouteMap";
-import { publicProfile } from "../../../lib/profiles";
+import { FollowButton, LikeButton } from "../../../components/SocialButtons";
+import { getViewer } from "../../../lib/viewer";
 import { kmAndMiles } from "../../../lib/runMessages";
 
 /** always read fresh: a page made private must be gone at once */
 export const dynamic = "force-dynamic";
 
-const load = cache(async (slug: string) => {
-  const demo = demoRunner(slug);
-  if (demo) return demo;
-  const store = kv();
-  return store ? publicProfile(store, slug) : null;
-});
+const load = cache((slug: string) => anyProfile(kv(), slug));
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -38,6 +34,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PcrGalleryPage({ params }: Props) {
   const p = await load((await params).slug);
   if (!p) notFound();
+  const viewer = await getViewer(kv());
+  const own = viewer?.slug === p.slug;
   const meters = p.runs.reduce((sum, r) => sum + r.runM, 0);
   return (
     <>
@@ -53,14 +51,24 @@ export default async function PcrGalleryPage({ params }: Props) {
                 {p.runs.length} {p.runs.length === 1 ? "PCR" : "PCRs"}
                 {meters ? ` · ${kmAndMiles(meters)}` : ""}
               </p>
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                {own ? null : <FollowButton slug={p.slug} name={p.name} on={viewer?.follows.has(p.slug) ?? false} signedIn={Boolean(viewer)} />}
+                {p.followers ? (
+                  <span className="text-xs text-pace-muted">
+                    {p.followers} {p.followers === 1 ? "follower" : "followers"}
+                  </span>
+                ) : null}
+              </div>
             </div>
           </div>
-          <BadgeRow runs={p.runs} art={p.art} first50={p.first50} />
+          <BadgeRow runs={p.runs} art={p.art} likes={p.likes} first50={p.first50} />
           <p className="mt-4 text-xs text-pace-muted">PCR = a PaceCasso route they actually ran.</p>
           {p.runs.length ? (
             <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {p.runs.map((r, i) => (
-                <PcrCard key={i} run={r} href={runLink(r.routeId)} />
+              {p.runs.map((r) => (
+                <PcrCard key={r.id} run={r} href={runLink(r.routeId)}>
+                  <LikeButton owner={p.slug} item={r.id} what={r.title} count={r.likes ?? 0} on={viewer?.liked.has(`${p.slug}:${r.id}`) ?? false} signedIn={Boolean(viewer)} own={own} className="-ml-2 self-start" />
+                </PcrCard>
               ))}
             </ul>
           ) : (

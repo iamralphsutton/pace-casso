@@ -3,6 +3,7 @@ import type { Kv } from "./kv";
 import { getRun } from "./allRuns";
 import type { CuratedRun } from "./curatedManhattanRuns";
 import { approvedEntry, entriesOf, entryPoints, listEntries, removeAllOf, routePrint, takeBack, type GalleryEntry } from "./galleryStore";
+import { followerCount, GALLERY, likesOf, removeSocial, runId } from "./social";
 import { mailbox, runFingerprint } from "./rewards";
 import { checkRun, type RunCheck, type RunPoint } from "./runCheck";
 import { alongMeters, type LatLng } from "./turnCues";
@@ -210,6 +211,7 @@ export async function deleteUser(kv: Kv, user: User): Promise<void> {
     await kv.hdel(COMMUNITY, user.slug);
   }
   await removeAllOf(kv, user.id);
+  await removeSocial(kv, user.id, user.slug);
   for (const f of await waitingFriends(kv, user)) await kv.del(`profile:made-by:${f.id}`);
   for (const k of [runsKey, ownKey, photoKey, friendsKey]) await kv.del(k(user.id));
   await kv.del(userKey(user.id));
@@ -312,10 +314,17 @@ export async function setRunHidden(kv: Kv, user: User, key: string, hidden: bool
 }
 
 /** what a stranger may see: never the email, a reward code or the recording */
-export type PublicRun = Pick<SavedRun, "routeId" | "title" | "at" | "runM" | "line"> & { sponsor?: string };
+export type PublicRun = Pick<SavedRun, "routeId" | "title" | "at" | "runM" | "line"> & { /** names it for likes */ id: string; likes?: number; /** the company, when the route is its logo */ brand?: string; sponsor?: string };
 /** a route they made; `galleryId` once it is in the Gallery */
 export type PublicRoute = { title: string; km: number; line: LatLng[]; galleryId?: string };
-export type PublicProfile = { slug: string; name: string; city?: string; photo: string | null; runs: PublicRun[]; /** the routes they made, in the Gallery or not */ routes?: PublicRoute[]; /** how many of theirs are in the Gallery */ art?: number; /** one of the first 50 public pages */ first50?: boolean };
+export type PublicProfile = { slug: string; name: string; city?: string; photo: string | null; runs: PublicRun[]; /** the routes they made, in the Gallery or not */ routes?: PublicRoute[]; /** how many of theirs are in the Gallery */ art?: number; /** one of the first 50 public pages */ first50?: boolean; followers?: number; /** on their runs and Gallery routes together */ likes?: number };
+
+/** adds the likes and followers to a public page */
+export async function withSocial(kv: Kv, p: PublicProfile, galleryIds: string[] = []): Promise<PublicProfile> {
+  const [likes, followers, gallery] = await Promise.all([likesOf(kv, p.slug), followerCount(kv, p.slug), galleryIds.length ? likesOf(kv, GALLERY) : null]);
+  const runs = p.runs.map((r) => ({ ...r, likes: likes.get(r.id)?.length ?? 0 }));
+  return { ...p, runs, followers, likes: runs.reduce((n, r) => n + r.likes, 0) + galleryIds.reduce((n, id) => n + (gallery?.get(id)?.length ?? 0), 0) };
+}
 
 /** is this one of the first 50 public pages, by when they went public? */
 export async function isFirst50(kv: Kv, slug: string): Promise<boolean> {
@@ -330,14 +339,14 @@ export async function publicProfile(kv: Kv, slug: string): Promise<PublicProfile
   if (!user?.shown || user.slug !== slug) return null;
   const runs = (await listRuns(kv, user.id))
     .filter((r) => !r.hidden)
-    .map(({ routeId, title, at, runM, line, reward }) => ({ routeId, title, at, runM, line, sponsor: reward?.sponsor }));
+    .map(({ key, routeId, title, at, runM, line, reward }) => ({ id: runId(user.id, key ?? `${routeId}:${at}`), brand: getRun(routeId)?.brand, routeId, title, at, runM, line, sponsor: reward?.sponsor }));
   const [photo, first50, own, sent] = await Promise.all([user.hasPhoto ? getPhoto(kv, user.id) : null, isFirst50(kv, slug), listOwnRoutes(kv, user.id), entriesOf(kv, user.id)]);
   const live = sent.filter((e) => e.status === "yes");
   // Ralph, Dec 28: their routes live on their own page "approved by me or not"
   const routes = own
     .filter((r) => !r.hidden)
     .map((r) => ({ title: r.title, km: r.km, line: thin(r.points, CARD_POINTS), galleryId: live.find((e) => e.routeId === r.id)?.id }));
-  return { slug, name: user.name, city: user.city, photo, runs, routes, art: live.length, first50 };
+  return withSocial(kv, { slug, name: user.name, city: user.city, photo, runs, routes, art: live.length, first50 }, live.map((e) => e.id));
 }
 /** the newest public pages that have at least one run on them */
 export async function communityProfiles(kv: Kv, max = 24): Promise<PublicProfile[]> {
