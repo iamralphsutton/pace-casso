@@ -1,3 +1,4 @@
+import { cleanDrawn } from "../../../lib/keepRoute";
 import { kv, type Kv } from "../../../lib/kv";
 import { mailOn, mailPage, sendMail } from "../../../lib/mail";
 import { addOptions, addPasskey, signIn, signInOptions, siteOf } from "../../../lib/passkeys";
@@ -194,6 +195,14 @@ export async function POST(req: Request) {
         const edited = body.points === undefined ? null : cleanLine(body.points);
         if (body.points !== undefined && !(edited && sameDrawing(route.points, edited))) return no("We could not read your changes to this route. Open the drawing and edit it again.", 400);
         return (await saveOwnRoute(store, user, `${body.job}-${body.index}`, title, edited ?? route.points)) === "saved" ? json({ ok: true }) : no("You have 50 saved routes. Remove one first.", 400);
+      }
+      case "save-drawn": {
+        // drawn by hand on the map: there is no copy of it here to compare with
+        const title = cleanName(body.title);
+        if (!title) return no("Give the route a name, up to 40 letters.", 400);
+        const points = cleanDrawn(body.points);
+        if (!points) return no("We could not read that route. Open your drawing and try again.", 400);
+        return (await saveOwnRoute(store, user, `drawn-${JSON.stringify(points)}`, title, points)) === "saved" ? json({ ok: true }) : no("You have 50 saved routes. Remove one first.", 400);
       }
       case "hide-route":
         return typeof body.id === "string" && (await setRouteHidden(store, user, body.id, body.hidden === true)) ? json({ ok: true }) : no("We could not find that route.", 404);

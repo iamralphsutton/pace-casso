@@ -196,6 +196,13 @@ async function main() {
     assert.strictEqual((await owner.post({ ...ask, points: bad })).status, 400, "not this drawing");
   assert.strictEqual((await owner.post(ask)).status, 200);
   assert.deepStrictEqual((await owner.me()).routes.filter((r) => r.title === "My square").map((r) => r.points), [drawn], "one copy, the original again");
+  // drawn by hand on the map, so there is nothing to compare it with
+  const byHand = { do: "save-drawn", title: "By hand", points: drawn };
+  assert.strictEqual((await browser().post(byHand)).status, 401);
+  assert.strictEqual((await owner.post({ ...byHand, title: " " })).status, 400);
+  assert.strictEqual((await owner.post({ ...byHand, points: [[1, 2]] })).status, 400);
+  for (let i = 0; i < 2; i++) assert.strictEqual((await owner.post(byHand)).status, 200);
+  assert.deepStrictEqual((await owner.me()).routes.filter((r) => r.title === "By hand").map((r) => r.points), [drawn], "twice is one copy");
   rmSync(`.route-jobs/${job}.bin`, { force: true });
 
   // signed out everywhere but here

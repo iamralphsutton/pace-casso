@@ -1,5 +1,7 @@
 "use client";
 
+import { forgetDrawn, keptDrawn } from "../lib/keepRoute";
+import type { LatLng } from "../lib/tapRoute";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { AddRunResult, OwnRoute, SavedRun } from "../lib/profiles";
@@ -90,7 +92,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
   const [busy, setBusy] = useState(false);
   const [lost, setLost] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [saving, setSaving] = useState<{ job: string; index: number } | null>(null);
+  const [saving, setSaving] = useState<{ job: string; index: number } | { drawn: LatLng[] } | null>(null);
   const [saveTitle, setSaveTitle] = useState("");
   const [sending, setSending] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -124,6 +126,10 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
       setJoining(window.location.hash === "#join");
       const drawn = window.location.hash.match(/^#save=([0-9a-f]{32})-(\d)$/);
       if (drawn) setSaving({ job: drawn[1], index: Number(drawn[2]) });
+      if (window.location.hash === "#save=drawn") {
+        const drawn = keptDrawn();
+        setSaving(drawn && { drawn });
+      }
       const token = window.location.hash.match(/^#open=([\w-]+)$/)?.[1];
       if (!token) return;
       // out of the address bar, so it is not in a screenshot or the history
@@ -440,22 +446,25 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
             className="mt-3"
             onSubmit={submit(async () => {
               // their own version of it, when they changed it on the drawing page
-              await ask({ do: "save-route", ...saving, title: saveTitle, points: editedPoints(`${saving.job}-${saving.index}`) ?? undefined });
+              if ("drawn" in saving) {
+                await ask({ do: "save-drawn", title: saveTitle, points: saving.drawn });
+                forgetDrawn();
+              } else await ask({ do: "save-route", ...saving, title: saveTitle, points: editedPoints(`${saving.job}-${saving.index}`) ?? undefined });
               setSaving(null);
               setSaveTitle("");
               window.history.replaceState(null, "", window.location.pathname);
-              return "Saved. It's under My routes, where you can also submit it to the Gallery.";
+              return "Saved. It's under My routes, ready when you are.";
             })}
           >
             <label htmlFor="save-title" className="block text-xs font-semibold">
               What&apos;s it called?
             </label>
-            <input id="save-title" required maxLength={40} autoComplete="off" placeholder="My logo" value={saveTitle} onChange={(e) => setSaveTitle(e.target.value)} className={input} />
+            <input id="save-title" required maxLength={40} autoComplete="off" placeholder="My first masterpiece" value={saveTitle} onChange={(e) => setSaveTitle(e.target.value)} className={input} />
             <div className="mt-3 flex gap-3">
               <button type="submit" disabled={busy} className="pace-btn-primary px-6 py-3 text-sm disabled:opacity-60">
                 Save it
               </button>
-              <button type="button" className={ghost} onClick={() => setSaving(null)}>
+              <button type="button" className={ghost} onClick={() => (setSaving(null), window.history.replaceState(null, "", window.location.pathname))}>
                 Cancel
               </button>
             </div>

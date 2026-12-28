@@ -613,7 +613,7 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
                           <p className="mt-0.5 text-xs text-pace-muted">Just &quot;{r.text}&quot;, in large letters</p>
                         ) : null}
                       </div>
-                      <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex">
+                      <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                         {/* the title has its own row, or it breaks into five lines beside the buttons;
                             on a phone they go two by two */}
                         <button
@@ -637,6 +637,9 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
                         >
                           Share picture
                         </button>
+                        <Link href={`/profile#save=${jobId}-${index}`} className="pace-btn-ghost pace-btn-ghost--sm text-center max-sm:col-span-2">
+                          Save for later
+                        </Link>
                         <button
                           type="button"
                           aria-expanded={sending === index}
@@ -676,9 +679,6 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
                         >
                           See where it starts →
                         </a>
-                        <Link href={`/profile#save=${jobId}-${index}`} className="pace-tap font-semibold text-pace-blue">
-                          Save to my profile →
-                        </Link>
                       </p>
                     ) : null}
                     {saved?.index === index ? (

@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import SendRoute from "./SendRoute";
+import { keepDrawn, SAVE_DRAWN } from "../lib/keepRoute";
 import { namedTurns } from "../lib/namedTurns";
 import { tcxCourse } from "../lib/turnCues";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -575,6 +576,18 @@ export default function Step5RouteComplete({
                 </p>
               ) : null}
 
+              {pathVertices >= 2 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (keepDrawn(routeLine)) window.location.assign(SAVE_DRAWN);
+                    else setExportHint("Your browser blocks saving. Get the file below instead.");
+                  }}
+                  className="pace-btn-ghost mt-2 w-full"
+                >
+                  Save for later
+                </button>
+              ) : null}
               <span className="mt-2 font-bebas text-[11px] tracking-[0.12em] text-pace-muted">
                 Send to my watch or app
               </span>
