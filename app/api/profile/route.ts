@@ -5,7 +5,7 @@ import { sessionCookie, sessionToken, tooMany } from "../../../lib/profileReques
 import { cleanEmail, cleanPoints } from "../../../lib/rewards";
 import { loadDrawJob } from "../../../lib/drawJob";
 import { cleanLine, sameDrawing } from "../../../lib/routeEdit";
-import { sendToGallery, takeBack } from "../../../lib/galleryStore";
+import { isOwnerProfile, sendToGallery, takeBack } from "../../../lib/galleryStore";
 import {
   addFriend,
   addRun,
@@ -66,13 +66,14 @@ export async function GET(req: Request) {
     const token = sessionToken(req);
     const user = await sessionUser(store, token);
     if (!user || !token) return json({ mail: mailOn(), user: null, runs: [], routes: [], friends: [] });
-    const [photo, runs, routes, friends, first50, gallery] = await Promise.all([
+    const [photo, runs, routes, friends, first50, gallery, owner] = await Promise.all([
       user.hasPhoto ? getPhoto(store, user.id) : null,
       listRuns(store, user.id),
       listOwnRoutes(store, user.id),
       waitingFriends(store, user),
       user.shown && user.slug ? isFirst50(store, user.slug) : false,
       runnersGallery(store, 60, user.id),
+      isOwnerProfile(store, user.id),
       renewSession(store, user, token),
       // profiles from before Dec 26 are not in the list of addresses yet
       noteEmail(store, user.id, user.email, user.email),
@@ -81,7 +82,7 @@ export async function GET(req: Request) {
     const sent = await galleryStatus(store, user.id, routes);
     // to pick from when adding a run
     const runners = gallery.map((r) => ({ id: r.id, title: `${r.title} by ${r.by?.name}`, km: r.distanceKm }));
-    return json({ mail: mailOn(), user: { name, email, city, photo, slug, shown: Boolean(shown), first50, passkeys: user.passkeys.length }, runs, routes, sent, runners, friends }, 200, sessionCookie(token));
+    return json({ mail: mailOn(), user: { name, email, city, photo, slug, shown: Boolean(shown), first50, owner, passkeys: user.passkeys.length }, runs, routes, sent, runners, friends }, 200, sessionCookie(token));
   } catch (e) {
     console.error("profile read failed", e);
     return no(OOPS, 500);

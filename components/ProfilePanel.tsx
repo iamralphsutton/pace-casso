@@ -8,6 +8,8 @@ import { kmAndMiles, runClock, runProblemText } from "../lib/runMessages";
 import { formatDistance } from "../lib/runnerProfile";
 import { editedPoints } from "../lib/editedRoutes";
 import { routeFile } from "../lib/routeFile";
+import { APPROVE_KEY } from "./ApproveLink";
+import ApprovePanel from "./ApprovePanel";
 import { MyBadges } from "./Badges";
 import RouteMap from "./RouteMap";
 import PcrCard, { Avatar } from "./PcrCard";
@@ -17,7 +19,7 @@ import ProfileForm, { type Details } from "./ProfileForm";
 
 type Me = {
   mail?: boolean;
-  user: { name: string; email?: string; city?: string; photo: string | null; slug?: string; shown: boolean; first50?: boolean; passkeys: number } | null;
+  user: { name: string; email?: string; city?: string; photo: string | null; slug?: string; shown: boolean; first50?: boolean; /** this is Ralph: he approves routes here */ owner?: boolean; passkeys: number } | null;
   runs: SavedRun[];
   /** where each own route stands with the Gallery */
   sent?: Record<string, "waiting" | "yes" | "no">;
@@ -135,6 +137,27 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
 
   // the page fills in after it opens, so the link from the Gallery finds its place then
   const signedIn = Boolean(me?.user);
+  const owner = Boolean(me?.user?.owner);
+  // Ralph's private link leaves its key in this browser; once he is signed in it ties his profile to it, for good and on every device
+  useEffect(() => {
+    if (!signedIn) return;
+    let key: string | null = null;
+    try {
+      key = localStorage.getItem(APPROVE_KEY);
+    } catch {
+      return;
+    }
+    if (!key) return;
+    void (async () => {
+      const res = owner ? null : await fetch("/api/gallery", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` }, body: JSON.stringify({ do: "mine" }) }).catch(() => null);
+      if (!owner && !res?.ok) return;
+      localStorage.removeItem(APPROVE_KEY);
+      if (!owner) await load();
+    })();
+  }, [signedIn, owner, load]);
+  useEffect(() => {
+    if (owner && window.location.hash === "#approve") document.getElementById("approve")?.scrollIntoView();
+  }, [owner]);
   useEffect(() => {
     if (signedIn && window.location.hash === "#my-routes") document.getElementById("my-routes")?.scrollIntoView();
   }, [signedIn]);
@@ -371,6 +394,14 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
       </dl>
       {status}
       {openBox}
+
+      {user.owner ? (
+        <div id="approve" className="scroll-mt-6 lg:scroll-mt-40">
+          <Box title="To approve">
+            <ApprovePanel />
+          </Box>
+        </div>
+      ) : null}
 
       {editing ? (
         <Box title="Edit my profile">

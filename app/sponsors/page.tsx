@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import LogoForm from "../../components/LogoForm";
 import MarketingNav from "../../components/MarketingNav";
 import SiteFooter from "../../components/SiteFooter";
 import { getRun } from "../../lib/allRuns";
@@ -12,7 +13,6 @@ export const metadata: Metadata = {
   description: "Get people running your logo through the streets of New York.",
 };
 
-const MAIL = `mailto:hello@pacecasso.com?subject=${encodeURIComponent("Run our logo")}`;
 const H2 = "font-pace-heading text-xl uppercase tracking-wide sm:text-2xl";
 
 const STEPS = [
@@ -56,7 +56,7 @@ export default function SponsorsPage() {
           <p className="mt-3 max-w-xl text-base leading-relaxed">
             We turn your logo into a running route. People run it. You reward them.
           </p>
-          <a href={MAIL} className="pace-btn-primary mt-6 inline-block px-8">
+          <a href="#send" className="pace-btn-primary mt-6 inline-block px-8">
             Send us your logo
           </a>
 
@@ -104,13 +104,10 @@ export default function SponsorsPage() {
             ))}
           </ul>
 
-          <div className="mt-12 border-t border-pace-line pt-10 text-center">
-            <h2 className={H2}>Want to see yours?</h2>
-            <p className="mt-2 text-sm text-pace-muted">Send your logo. We&apos;ll show you the run. New York City for now.</p>
-            <a href={MAIL} className="pace-btn-primary mt-5 inline-block px-8">
-              Send us your logo
-            </a>
-            <p className="mt-3 text-sm text-pace-muted">hello@pacecasso.com</p>
+          <div id="send" className="mt-12 scroll-mt-28 border-t border-pace-line pt-10">
+            <h2 className={H2}>Send us your logo</h2>
+            <p className="mb-5 mt-2 text-sm text-pace-muted">Tell us who you are and what runners get. We&apos;ll show you the run. New York City for now.</p>
+            <LogoForm />
           </div>
         </div>
       </main>

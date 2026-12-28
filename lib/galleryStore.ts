@@ -80,6 +80,11 @@ export async function decide(kv: Kv, id: string, sent: number, yes: boolean, now
   return true;
 }
 
+/** the one profile that may approve: Ralph's, tied to it once with his key ({ do: "mine" } in app/api/gallery) */
+const OWNER = "gallery:owner";
+export const setOwner = (kv: Kv, userId: string) => kv.set(OWNER, userId);
+export const isOwnerProfile = async (kv: Kv, userId: string) => (await kv.get(OWNER)) === userId;
+
 /** the key in Ralph's private /approve link: made from the secret his drawing helper already uses, so there is nothing new to set up */
 export function ownerKey(): string | null {
   const secret = process.env.DRAW_WORKER_SECRET?.trim();
