@@ -266,6 +266,7 @@ def figure(mask, parts=None, cells=CELLS):
     solid = shape.sum() / max(morphology.convex_hull_image(shape).sum(), 1)
     if solid >= FRAME_SOLID and inside.sum() >= FRAME_FULL * shape.sum():
         keep = inside
+        FRAMED.append(inside)
     else:
         keep = mask & nd.binary_dilation(shape, morphology.disk(max(2, int(0.35 * c))))
     dropped = 1 - keep.sum() / max(mask.sum(), 1)
@@ -310,6 +311,72 @@ def figure(mask, parts=None, cells=CELLS):
             dots.append(np.stack([y + DOT_R * c * np.sin(t), x + DOT_R * c * np.cos(t)], 1))
         if dots: print(f"figure: {len(dots)} dots redrawn")
     return (*_fit_canvas(keep, parts), dots)
+
+
+FRAMED = []          # the picture inside the frame, when figure() took one off
+MIDDLE = []          # the picture in the middle of the last badge
+RIM_LETTERS = 6      # a badge with writing round its rim has at least this many small shapes there
+MIDDLE_FULL = 0.06   # ... and a picture that fills this share of its middle
+
+
+def middle(mask):
+    """a badge with its name written round the rim -> (the picture in the
+    middle, the picture inside one plain ring), or None. Dec 28: a hammer in a
+    ring of words came out as broken rings and scraps of letters (curved
+    lettering is not read, so it was never lifted off). The middle is the
+    innermost convex plate that is centred on the badge and has a picture on
+    it, dark on light or light on dark."""
+    if not mask.any(): return None
+    c = HI / CELLS
+    full = nd.binary_fill_holes(nd.binary_closing(np.pad(mask, int(c)), morphology.disk(max(1, int(0.3 * c)))))
+    full = _crop(full, int(c))
+    if full.sum() / max(morphology.convex_hull_image(full).sum(), 1) < 0.9: return None
+    fy, fx = nd.center_of_mass(full); size = np.sqrt(full.sum())
+    best = None
+    for side in (mask, full & ~mask):
+        lab, n = nd.label(side)
+        for i, sl in enumerate(nd.find_objects(lab), 1):
+            comp = np.pad(lab[sl] == i, 1)
+            if comp.sum() < 0.08 * full.sum(): continue
+            plate = nd.binary_fill_holes(comp)
+            share = plate.sum() / full.sum()
+            if not 0.2 <= share <= 0.8: continue
+            if plate.sum() / max(morphology.convex_hull_image(plate).sum(), 1) < 0.93: continue
+            y, x = nd.center_of_mass(plate); y += sl[0].start - 1; x += sl[1].start - 1
+            if np.hypot(y - fy, x - fx) > 0.08 * size: continue
+            pic = nd.binary_opening(plate & ~comp, iterations=2)
+            if pic.sum() < MIDDLE_FULL * plate.sum(): continue
+            # a plate holding only a smaller plate (rings in rings) is not a picture
+            if nd.binary_fill_holes(pic).sum() > 0.75 * plate.sum(): continue
+            if best is None or share < best[0]:
+                at = np.zeros_like(mask); at[sl] = plate[1:-1, 1:-1]
+                p = np.zeros_like(mask); p[sl] = pic[1:-1, 1:-1]
+                best = (share, at, p)
+    if best is None: return None
+    share, plate, pic = best
+    # a hair of space between a hammer's head and its handle is not two things
+    pic = _crop(nd.binary_closing(np.pad(pic, int(c)), morphology.disk(max(1, int(0.3 * c)))), int(c)) & plate
+    rim = full & ~nd.binary_dilation(plate, iterations=3)
+    most = 0
+    for side in (mask & rim, ~mask & rim):
+        area = np.bincount(nd.label(side)[0].ravel())[1:]
+        most = max(most, int(((area > 0.0003 * full.sum()) & (area < 0.02 * full.sum())).sum()))
+    if most < RIM_LETTERS: return None
+    print(f"badge: the middle is {share:.2f} of it, its picture fills {pic.sum() / plate.sum():.2f} of that")
+    ring = full & ~nd.binary_erosion(full, morphology.disk(max(2, int(0.35 * c))))
+    return pic, pic | ring
+
+
+def badge_options(mask, max_len):
+    """the drawings of a badge, the middle first, or None when it is not one"""
+    m = middle(mask)
+    if m is None: return None
+    out = []
+    MIDDLE.append(m[0])
+    for k, draw in zip(m, (mark_options, _mark_options)):   # the second keeps its ring
+        st = draw(*_fit_canvas(k, None), max_len)[0]
+        if st and not any(same(st, o) for o in out): out.append(st)
+    return out or None
 
 
 def mark_options(mask, parts, max_len):
@@ -500,6 +567,45 @@ def photo_subject(path):
 PEOPLE = os.environ.get("SIMP_PEOPLE", "1") != "0"
 
 
+APART = os.environ.get("SIMP_APART", "1") != "0"   # words and pictures are drawn separately (0 = the name under the picture, as before Dec 28)
+PICTURE = 1.5        # what is left once the words are off is a picture from this many letter heights across
+LEFT = []            # the words the last drawing left out
+LIFTED = []          # ... and the upload without them
+
+
+def has_picture(lifted, boxes):
+    """is there a picture beside the words, or only their trimmings (an
+    underline, a flourish, a frame round the name)?"""
+    im = Image.open(lifted).convert("RGB"); a = np.asarray(im).astype(int)
+    edge = np.concatenate([a[0], a[-1], a[:, 0], a[:, -1]])
+    vals, counts = np.unique(edge // 16, axis=0, return_counts=True)
+    ink = nd.binary_opening(np.abs(a - (vals[counts.argmax()] * 16 + 8)).sum(-1) > 90, iterations=1)
+    import readtext as R
+    tall = max(R.letter_height(b)[0] for b in boxes)
+    r = max(1, int(0.15 * tall))
+    lab, n = nd.label(nd.binary_closing(np.pad(ink, r), morphology.disk(min(r, 25)))[r:-r, r:-r])
+    for i, sl in enumerate(nd.find_objects(lab), 1):
+        h, w = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
+        if min(h, w) < 0.8 * tall or max(h, w) < PICTURE * tall or max(h, w) > 4 * min(h, w): continue
+        part = ink[sl] & (lab[sl] == i)
+        if part.sum() < 0.06 * h * w: continue      # a thin frame or a rule
+        # a plain disc or box the words sat on, with nothing else on it
+        if part.sum() > 0.97 * morphology.convex_hull_image(part).sum():
+            on = a[sl][nd.binary_erosion(part, iterations=max(2, min(h, w) // 10))]
+            if len(on) and (np.abs(on - np.median(on, axis=0)).sum(-1) > 90).mean() < 0.10: continue
+        return True
+    return False
+
+
+def _blank(strokes):
+    """nothing but one plain disc, box or drop"""
+    if len(strokes) != 1: return False
+    im = Image.new("L", (HI, HI), 0)
+    ImageDraw.Draw(im).polygon([(float(x), float(y)) for y, x in strokes[0]], fill=255)
+    m = np.asarray(im) > 0
+    return bool(m.any()) and m.sum() > 0.93 * morphology.convex_hull_image(m).sum()
+
+
 def line_art(path, words_mode="keep"):
     """the drawing shown first (see line_art_options)"""
     return line_art_options(path, words_mode)[0]
@@ -519,10 +625,13 @@ def line_art_options(path, words_mode="keep", name=None):
             print(f"photo subject failed: {e}")
             subject = None
         if subject is not None:
+            if name and APART:
+                return [(*lay_out([], name), name)]
             if name:
                 return [(*lay_out(st, name), name) for st in mark_options(*subject, MARK_LEN)]
             return [(st, [], "") for st in mark_options(*subject, MAX_LEN)]
     words, boxes = "", []
+    LEFT.clear(); MIDDLE.clear(); LIFTED.clear(); FRAMED.clear()
     if words_mode == "keep":
         try:
             import readtext as R
@@ -530,11 +639,12 @@ def line_art_options(path, words_mode="keep", name=None):
         except Exception as e:
             print(f"reading text failed: {e}")
     src = path
+    found = " ".join([words] + list(R.last_small)).strip() if words else ""
     if words:
         # the logo's own lettering comes off the picture whether the name was read or typed
         src = os.path.join(tempfile.mkdtemp(), "lifted.png")
         import readtext as R
-        R.lift(path, boxes, src)
+        R.lift(path, boxes, src, clean=APART)
     if name:
         if words: print(f"read {words!r}, lettering the typed name {name!r}")
         words = name
@@ -542,8 +652,27 @@ def line_art_options(path, words_mode="keep", name=None):
         mask, parts = P.ink_parts(src)
     except ValueError:            # nothing but words
         mask, parts = np.zeros((HI, HI), bool), None
+    # words and pictures are separate runs (Ralph, Dec 28): side by side each
+    # one shrinks to make room and neither reads. A typed name is the words; a
+    # logo with a picture is the picture; only a logo that is all words is lettered.
+    if APART and words:
+        if name or not has_picture(src, boxes):
+            mask, parts = np.zeros((HI, HI), bool), None
+        else:
+            print(f"picture only, left out {found!r}")
+            LEFT.append(found); LIFTED.append(src)
+            words = ""
     out = []
-    options = mark_options(mask, parts, MARK_LEN if words else MAX_LEN)
+    options = badge_options(mask, MAX_LEN) if APART and not words else None
+    if options is None: options = mark_options(mask, parts, MARK_LEN if words else MAX_LEN)
+    if LEFT and not MIDDLE and _blank(options[0]):
+        print("an empty shape without its words, drawing the words")
+        words = found if not R.last_small else found[:-len(" ".join(R.last_small))].strip()
+        LEFT.clear(); LIFTED.clear(); FRAMED.clear()
+        mask = np.zeros((HI, HI), bool); options = [[]]
+    # a logo with its words off and a frame left round the picture: the one-line
+    # drawing is of the picture too (a bee came out tiny inside two hexagons)
+    if LEFT and FRAMED and not MIDDLE: MIDDLE.append(FRAMED[0])
     if PEOPLE and mask.any():
         try:
             import people as Q
@@ -610,7 +739,11 @@ if __name__ == "__main__":
                 import readtext as R
                 # of a typed name only what did not fit the row: the person chose it over the logo's other lines
                 left = [words.upper()[len(street_words(words)):].strip()] + ([] if typed else list(R.last_small))
+            left += LEFT
             with open(os.path.splitext(out)[0] + ".left.txt", "w", encoding="utf-8") as f:
                 f.write(" ".join(t for t in left if t))
+            # the picture without its words, for the one-line drawing (oneline.py)
+            if MIDDLE: Image.fromarray(np.where(MIDDLE[0], 0, 255).astype(np.uint8)).save(os.path.splitext(out)[0] + ".picture.png")
+            elif LIFTED: Image.open(LIFTED[0]).save(os.path.splitext(out)[0] + ".picture.png")
         render(st, let).save(out if i == 0 else f"{os.path.splitext(out)[0]}-{i + 1}.png")
         print(f"drawing {i + 1}: {len(st)} strokes, {len(let)} letter strokes, words {words!r}")

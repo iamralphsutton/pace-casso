@@ -103,11 +103,12 @@ def _flat_read(a, box, ink, bg):
 # under LIGHTHOUSE), top to bottom: they are lifted off the picture with the
 # name but not redrawn, and the page tells the customer so
 last_small = []
+last_lines = []      # every line of the last read_words() call: (text, box)
 
 
 def read_words(path):
-    global last_small
-    last_small = []
+    global last_small, last_lines
+    last_small = []; last_lines = []
     im = Image.open(path)
     if im.mode in ("RGBA", "LA", "P"):
         im = im.convert("RGBA"); bg = Image.new("RGBA", im.size, (255, 255, 255, 255))
@@ -141,6 +142,7 @@ def read_words(path):
             box = (max(box[0], int(wx.min())), box[1], min(box[2], int(wx.max()) + 1), box[3])
         lines.append((clean, box))
     if not lines: return "", []
+    last_lines = list(lines)
     tallest = max(b[3] - b[1] for _, b in lines)
     main = sorted([l for l in lines if l[1][3] - l[1][1] >= TAGLINE * tallest], key=lambda l: l[1][1])
     words = " ".join(_spaced(t, b, ink) for t, b in main)
@@ -153,11 +155,13 @@ BACKING = 0.8      # ... unless it covers this x (text height)^2 once its holes 
 HOLES = 0.2        # ... and its holes are this share of its ink: letters cut out of a badge
 
 
-def lift(path, boxes, out_path, pad=0.08):
+def lift(path, boxes, out_path, pad=0.08, clean=False):
     """the upload with its lettering painted the background colour: every
     shape of ink that lies mostly inside a text box. Painting the whole box
     also erased whatever of the mark it overlapped (Oct 31: the Daraz box
-    took the right half of the icon and its play triangle with it)."""
+    took the right half of the icon and its play triangle with it).
+    clean: the words will not be redrawn, so letters cut out of a shield are
+    filled in and the small trimmings beside a line of words go too."""
     im = Image.open(path)
     if im.mode in ("RGBA", "LA", "P"):
         im = im.convert("RGBA"); bg = Image.new("RGBA", im.size, (255, 255, 255, 255))
@@ -183,11 +187,16 @@ def lift(path, boxes, out_path, pad=0.08):
     # the mark has real area outside the boxes; tight letters merged into one
     # shape (EMTUSA's E-M-T) only poke a sliver past the padding
     tall = max(y1 - y0 for _, y0, _, y1 in boxes)
+    curved = [span for span, b in zip(spans, boxes) if clean and letter_height(b)[1]]
+    if clean: tall = max(letter_height(b)[0] for b in boxes)
     # ... and a letter lies mostly inside its box: a small mark wholly outside
     # also has little area outside (halotel's dot, once the box stopped
     # covering it, Nov 1)
     text = ((total - inside) < OUTSIDE * tall * tall) & (inside > 0.5 * total)
     text[0] = False
+    if curved:
+        for i, s in enumerate(nd.find_objects(lab), 1):
+            if s is not None and s[0].stop - s[0].start > 1.8 * tall: text[i] = False
     # a backing shape with the words cut out of it is part of the mark, not a
     # letter (Sun FM's orange disc behind "99.9" was erased, Oct 31 review):
     # keep it, with the cut-out letters filled, since the words are redrawn
@@ -211,14 +220,64 @@ def lift(path, boxes, out_path, pad=0.08):
     # CROOKED) is still a letter: inside a box, a piece of a bigger shape goes
     # unless the box's left or right side cuts it, as it cuts a mark beside the word
     for span in spans:
+        if span in curved: continue
         sub = ink[span] & ~erase[span] & ~backing[lab[span]]
         pl, k = nd.label(sub, structure=np.ones((3, 3)))
         sides = set(np.unique(pl[:, 0])) | set(np.unique(pl[:, -1]))
         letters = np.isin(pl, [i for i in range(1, k + 1) if i not in sides])
         erase[span] |= letters
     a[nd.binary_dilation(erase, iterations=2)] = bgc
+    if clean: _clean(a, bgc, boxes, tall)
     Image.fromarray(a).save(out_path)
     return out_path
+
+
+def letter_height(box):
+    """-> (the height of its letters, are they on a curve). The box of words
+    curved round a badge is far taller than its letters, and takes in the
+    picture under the curve (Dec 28: a chicken went with the word over it)."""
+    x0, y0, x1, y1 = box
+    n = max([len(t.replace(" ", "")) for t, b in last_lines if b == box] or [1])
+    wide = (x1 - x0) / n
+    return (1.4 * wide, True) if y1 - y0 > 3.4 * wide else (y1 - y0, False)
+
+
+def _clean(a, bgc, boxes, tall):
+    """in place: what lift() leaves of words that will not be redrawn"""
+    h, w = a.shape[:2]
+    # letters lighter or darker than the plate they sit on: in each box that
+    # lies on a plate, whatever is not the plate's colour and stays in the box
+    for x0, y0, x1, y1 in boxes:
+        p = int(0.15 * (y1 - y0))
+        sl = (slice(max(0, y0 - p), min(h, y1 + p)), slice(max(0, x0 - p), min(w, x1 + p)))
+        sub = a[sl].astype(int)
+        vals, counts = np.unique(sub.reshape(-1, 3) // 32, axis=0, return_counts=True)
+        q = vals[counts.argmax()]
+        near = sub[(sub // 32 == q).all(-1)]
+        plate = np.median(near, axis=0)
+        if np.abs(plate - bgc).sum() <= 90: continue
+        # over the whole picture, so that a shape running on past the box is seen whole
+        other = np.abs(a.astype(int) - plate).sum(-1) > 90
+        lab, n = nd.label(other, structure=np.ones((3, 3)))
+        if not n: continue
+        total = np.bincount(lab.ravel(), minlength=n + 1); inside = np.bincount(lab[sl].ravel(), minlength=n + 1)
+        go = inside > 0.7 * total; go[0] = False
+        lh, curve = letter_height((x0, y0, x1, y1))
+        if curve:
+            for i, s in enumerate(nd.find_objects(lab), 1):
+                if go[i] and s[0].stop - s[0].start > 1.8 * lh: go[i] = False
+        a[nd.binary_dilation(go[lab], iterations=2)] = plate.astype(np.uint8)
+    ink = np.abs(a.astype(int) - bgc.astype(int)).sum(-1) > 90
+    lab, n = nd.label(ink, structure=np.ones((3, 3)))
+    if n < 2: return
+    objs = nd.find_objects(lab); area = np.bincount(lab.ravel())
+    big = objs[int(area[1:].argmax())]
+    for i, s in enumerate(objs, 1):
+        if s[0].stop - s[0].start > 0.8 * tall or s is big: continue
+        cy, cx = (s[0].start + s[0].stop) / 2, (s[1].start + s[1].stop) / 2
+        if big[0].start <= cy <= big[0].stop and big[1].start <= cx <= big[1].stop: continue
+        if any(y0 - 0.3 * (y1 - y0) <= cy <= y1 + 0.3 * (y1 - y0) for _, y0, _, y1 in boxes):
+            a[nd.binary_dilation(lab == i, iterations=2)] = bgc
 
 
 if __name__ == "__main__":

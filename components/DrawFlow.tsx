@@ -690,6 +690,9 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-pace-muted">
         It could land in Manhattan, Brooklyn or Queens, wherever it looks best.
       </p>
+      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-pace-muted">
+        <strong className="font-semibold text-pace-ink">Logo with words?</strong>{" "}Run the picture and the words separately. Each one comes out much better.
+      </p>
       <div className="mt-6 flex flex-col gap-5 rounded-xl border border-pace-line bg-pace-white p-5">
         <div className="text-sm font-semibold">
           Your picture
@@ -730,12 +733,13 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
             <p className="text-sm font-semibold">Here&apos;s what we&apos;ll draw</p>
             <p className="mt-1 mb-3 max-w-2xl text-sm leading-relaxed text-pace-muted">
               {sketch?.state === "ready"
-                ? "Every line becomes streets. Erase what you don't want, draw what's missing. Blue is your words."
+                ? "Every line becomes streets. Erase what you don't want, draw what's missing."
                 : "Erase the small stuff and close any gaps. Bold and simple works best."}
             </p>
             {sketch?.state === "ready" && sketch.left ? (
               <p className="mb-3 max-w-2xl rounded-lg border border-pace-line bg-pace-warm px-3 py-2 text-sm leading-relaxed text-pace-ink">
-                <span className="font-semibold">Left out: &quot;{sketch.left}&quot;.</span>{" "}Streets only have room for 12 big letters.
+                <span className="font-semibold">Left out: &quot;{sketch.left}&quot;.</span>{" "}
+                {sketch.words ? `Streets only have room for ${NAME_ROW} big letters.` : "Pictures come out better without words."}
               </p>
             ) : null}
             {sketch?.state === "ready" ? (
@@ -748,19 +752,18 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
                 }}
               >
                 <label htmlFor="draw-name" className="text-sm font-semibold">
-                  {sketch.words ? "The name on your route" : "Want your name on the route?"}
+                  {sketch.words ? "Your words" : "Want to run the words instead?"}
                 </label>
                 <p className="mt-1 text-sm leading-relaxed text-pace-muted">
-                  {/* Nov 24 review 6: it said 'We read "TORNION"' after the customer typed it, and showed
-                      "LANYON BOWDLER" in the box over a drawing that says LANYON with no word on why */}
+                  {/* words and pictures are separate runs (Ralph, Dec 28): together each one shrinks and neither reads */}
                   {!sketch.words
-                    ? "Type it and we'll put it under the drawing."
+                    ? "Type them and we'll draw just the words, as their own run."
                     : typed && plainName(sketch.words) === typed
-                      ? `Now using "${sketch.words}".`
+                      ? `Now drawing "${sketch.words}".`
                       : `We read "${sketch.words}". Wrong? Fix it here.`}{" "}
                   {sketch.words && plainName(sketch.words).length > NAME_ROW
                     ? `Only ${NAME_ROW} letters fit, so you'll get the first part.`
-                    : `Up to ${NAME_ROW} letters. Short name, shorter run.`}{" "}
+                    : `Up to ${NAME_ROW} letters. Fewer letters, shorter run.`}{" "}
                   This starts your edits over.
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -771,7 +774,7 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
                     maxLength={40}
                     autoComplete="off"
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="YOUR NAME"
+                    placeholder="YOUR WORDS"
                     className="block w-56 max-w-full rounded border border-pace-line px-3 py-2 text-sm font-normal uppercase"
                   />
                   <button
@@ -779,12 +782,24 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
                     disabled={!plainName(name) || plainName(name) === plainName(sketch.words ?? "")}
                     className="pace-btn-ghost pace-btn-ghost--sm disabled:opacity-50"
                   >
-                    Redraw with this name
+                    Draw the words
                   </button>
+                  {typed ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTyped(null);
+                        setName("");
+                      }}
+                      className="pace-btn-ghost pace-btn-ghost--sm"
+                    >
+                      Back to my picture
+                    </button>
+                  ) : null}
                 </div>
                 {typed && plainName(sketch.words ?? "") !== typed ? (
                   <p className="mt-2 text-sm text-red-700">
-                    Couldn&apos;t change the name. Try again in a few minutes, or fix it with the pen.
+                    Couldn&apos;t change the words. Try again in a few minutes, or fix it with the pen.
                   </p>
                 ) : null}
               </form>

@@ -34,8 +34,8 @@ export default function HelpPage() {
 
           <Section title="Where did my words go?">
             <p>
-              Only 12 big letters fit, so small print gets dropped. Want a different word? Type it in the name box and hit{" "}
-              <strong className="text-pace-ink">Redraw with this name</strong>.
+              Pictures and words run better apart, so we draw the picture on its own. Want the words? Type them in the box and hit{" "}
+              <strong className="text-pace-ink">Draw the words</strong>. Up to 12 letters.
             </p>
           </Section>
 

@@ -150,6 +150,9 @@ def same(a,b):
 def main():
     src,out=sys.argv[1],sys.argv[2]
     others=next((a.split("=",1)[1].split(",") for a in sys.argv[3:] if a.startswith("--not=")),[])
+    # the upload without its words, when simplify.py took them off (Dec 28)
+    bare=os.path.join(os.path.dirname(out),"lineart.picture.png")
+    if os.path.exists(bare): src=bare
     if Z.is_photo(src): print("a photo, left alone"); return
     mask,_=P.ink_parts(src); st=draw(mask)
     L=sum(np.hypot(*np.diff(x,axis=0).T).sum() for x in st)/B
