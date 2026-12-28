@@ -19,6 +19,10 @@ export function Avatar({ photo, name, className }: { photo: string | null | unde
   );
 }
 
+export function First50Badge() {
+  return <span className="mt-1 inline-block rounded-full bg-pace-yellow px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-pace-ink">First 50 Runners</span>;
+}
+
 function RouteShape({ line }: { line: [number, number][] }) {
   const k = Math.cos((line[0][0] * Math.PI) / 180);
   const xy = line.map(([lat, lng]) => [lng * k, -lat]);

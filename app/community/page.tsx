@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import MarketingNav from "../../components/MarketingNav";
 import SiteFooter from "../../components/SiteFooter";
-import { Avatar } from "../../components/PcrCard";
+import { Avatar, First50Badge } from "../../components/PcrCard";
+import { DEMO_RUNNERS } from "../../lib/demoRunners";
 import { kv } from "../../lib/kv";
 import { communityProfiles, type PublicProfile } from "../../lib/profiles";
 import { kmAndMiles } from "../../lib/runMessages";
@@ -22,12 +23,13 @@ export const dynamic = "force-dynamic";
  */
 export default async function CommunityPage() {
   const store = kv();
-  const people: PublicProfile[] = store
+  const real: PublicProfile[] = store
     ? await communityProfiles(store).catch((e) => {
         console.error("community not read", e);
         return [];
       })
     : [];
+  const people = [...real, ...DEMO_RUNNERS];
   return (
     <>
       <MarketingNav />
@@ -54,6 +56,7 @@ export default async function CommunityPage() {
                       <span className="block text-pace-muted">
                         {p.runs.length} {p.runs.length === 1 ? "PCR" : "PCRs"} · {kmAndMiles(p.runs.reduce((s, r) => s + r.runM, 0))}
                       </span>
+                      {p.first50 ? <First50Badge /> : null}
                     </span>
                   </Link>
                 </li>

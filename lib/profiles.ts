@@ -266,7 +266,7 @@ export async function setRunHidden(kv: Kv, user: User, key: string, hidden: bool
 
 /** what a stranger may see: never the email, a reward code or the recording */
 export type PublicRun = Pick<SavedRun, "routeId" | "title" | "at" | "runM" | "line"> & { sponsor?: string };
-export type PublicProfile = { slug: string; name: string; city?: string; photo: string | null; runs: PublicRun[] };
+export type PublicProfile = { slug: string; name: string; city?: string; photo: string | null; runs: PublicRun[]; /** one of the first 50 public pages */ first50?: boolean };
 
 export async function publicProfile(kv: Kv, slug: string): Promise<PublicProfile | null> {
   if (!/^[0-9a-f]{16}$/.test(slug)) return null;
@@ -276,7 +276,9 @@ export async function publicProfile(kv: Kv, slug: string): Promise<PublicProfile
   const runs = (await listRuns(kv, user.id))
     .filter((r) => !r.hidden)
     .map(({ routeId, title, at, runM, line, reward }) => ({ routeId, title, at, runM, line, sponsor: reward?.sponsor }));
-  return { slug, name: user.name, city: user.city, photo: user.hasPhoto ? await getPhoto(kv, user.id) : null, runs };
+  const [photo, pages] = await Promise.all([user.hasPhoto ? getPhoto(kv, user.id) : null, kv.hall(COMMUNITY)]);
+  const before = Object.values(pages).filter((at) => Number(at) < Number(pages[slug])).length;
+  return { slug, name: user.name, city: user.city, photo, runs, first50: before < 50 };
 }
 /** the newest public pages that have at least one run on them */
 export async function communityProfiles(kv: Kv, max = 24): Promise<PublicProfile[]> {

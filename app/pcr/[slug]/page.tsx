@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import MarketingNav from "../../../components/MarketingNav";
 import SiteFooter from "../../../components/SiteFooter";
-import PcrCard, { Avatar } from "../../../components/PcrCard";
+import PcrCard, { Avatar, First50Badge } from "../../../components/PcrCard";
+import { demoRunner } from "../../../lib/demoRunners";
 import { kv } from "../../../lib/kv";
 import { publicProfile } from "../../../lib/profiles";
 import { kmAndMiles } from "../../../lib/runMessages";
@@ -13,6 +14,8 @@ import { kmAndMiles } from "../../../lib/runMessages";
 export const dynamic = "force-dynamic";
 
 const load = cache(async (slug: string) => {
+  const demo = demoRunner(slug);
+  if (demo) return demo;
   const store = kv();
   return store ? publicProfile(store, slug) : null;
 });
@@ -47,6 +50,7 @@ export default async function PcrGalleryPage({ params }: Props) {
                 {p.runs.length} {p.runs.length === 1 ? "PCR" : "PCRs"}
                 {meters ? ` · ${kmAndMiles(meters)}` : ""}
               </p>
+              {p.first50 ? <First50Badge /> : null}
             </div>
           </div>
           <p className="mt-4 text-xs text-pace-muted">PCR = a PaceCasso route they actually ran.</p>
