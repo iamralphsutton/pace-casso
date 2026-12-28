@@ -214,6 +214,16 @@ test.describe("smoke", () => {
     await expect(page.getByText("Sunday squiggle").first()).toBeVisible();
   });
 
+  test("saving a result on a phone opens the profile at the top", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    const points = [[40.72, -73.99], [40.73, -73.99], [40.73, -73.98], [40.72, -73.98], [40.72, -73.99]];
+    const done = { status: "done", createdAt: 1, routes: [1, 2, 3].map((n) => ({ km: 3.9 + n, points, score: 0.5 })) };
+    await page.route("**/api/draw-job**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(done) }));
+    await page.goto(`/draw?job=${"a".repeat(32)}`);
+    await page.getByRole("link", { name: "Save for later" }).last().click();
+    await expect(page.getByText("Make a profile or sign in to save your route.")).toBeInViewport({ timeout: 20_000 });
+  });
+
   test("the eraser shows what it erases, and grows with the size", async ({ page }) => {
     // no drawing helper here: the picture itself comes up to touch up
     await page.route("**/api/draw-job**", (r) => r.fulfill({ status: 500, body: "{}" }));
@@ -232,7 +242,7 @@ test.describe("smoke", () => {
       rings.push((await brush.locator("span").first().boundingBox())!.width);
     }
     expect(rings[0]).toBeLessThan(rings[1]);
-    expect(Math.abs(rings[2] - box.width * 0.05)).toBeLessThan(1.5); // the true width of the stroke
+    expect(Math.abs(rings[2] - box.width * 0.1)).toBeLessThan(1.5); // the true width of the stroke
     await page.getByRole("button", { name: "Pen", exact: true }).click();
     await canvas.hover();
     await expect(brush).toHaveAttribute("data-brush", "pen");
@@ -293,6 +303,31 @@ test.describe("smoke", () => {
     await page.getByRole("button", { name: "Send to my watch or app" }).click();
     await page.getByRole("button", { name: "Apple Watch" }).click();
     await expect(page.getByRole("button", { name: "Send the link to my iPhone" })).toBeVisible();
+  });
+
+  test("Back closes a route and stays on the Gallery", async ({ page }) => {
+    await page.goto("/");
+    await page.goto("/gallery");
+    const preview = page.getByRole("dialog");
+    await page.getByTitle("Preview T-Shirt on the map").click();
+    await expect(preview).toBeVisible();
+    await page.goBack();
+    await expect(preview).toBeHidden();
+    await expect(page).toHaveURL(/\/gallery$/);
+    // closed with the button, it leaves no extra step behind
+    await page.getByTitle("Preview T-Shirt on the map").click();
+    await page.getByRole("button", { name: "Close preview" }).click();
+    await expect(preview).toBeHidden();
+    await page.goBack();
+    await expect(page).toHaveURL(/3000\/(landing\.html)?$/);
+    // opened by a link, closed, and off to the profile
+    await page.goto("/gallery#draw-short-tshirt");
+    await expect(preview).toBeVisible();
+    await page.goBack();
+    await expect(preview).toBeHidden();
+    await page.getByTitle("Preview T-Shirt on the map").click();
+    await page.getByRole("link", { name: "Add a run" }).click();
+    await expect(page).toHaveURL(/\/profile$/);
   });
 
   test("help page loads", async ({ page }) => {

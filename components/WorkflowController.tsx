@@ -482,41 +482,27 @@ export default function WorkflowController() {
           <nav
             className={`${
               isMapWorkspaceStep ? "hidden lg:flex" : "flex"
-            } order-3 w-full flex-wrap items-center justify-center gap-x-[clamp(0.75rem,2.5vw,1.5rem)] gap-y-1 border-t border-pace-line pt-1.5 lg:order-1 lg:flex-1 lg:w-auto lg:border-t-0 lg:pt-0`}
+            } order-3 w-full flex-wrap items-center justify-center gap-x-[clamp(0.6rem,2.5vw,1.5rem)] gap-y-1 border-t border-pace-line pt-1.5 lg:order-1 lg:flex-1 lg:w-auto lg:border-t-0 lg:pt-0`}
             aria-label="Main"
           >
-            <Link
-              href="/landing.html"
-
-              prefetch={false}
-              className="pace-nav-link font-bebas text-[0.95rem] tracking-[0.12em] text-pace-ink transition hover:text-pace-yellow"
-            >
-              Home
-            </Link>
-            <Link
-              href="/gallery"
-              className="pace-nav-link font-bebas text-[0.95rem] tracking-[0.12em] text-pace-ink transition hover:text-pace-yellow"
-            >
-              Gallery
-            </Link>
-            <Link
-              href="/how"
-              className="pace-nav-link font-bebas text-[0.95rem] tracking-[0.12em] text-pace-ink transition hover:text-pace-yellow"
-            >
-              How It Works
-            </Link>
-            <Link
-              href="/community"
-              className="pace-nav-link font-bebas text-[0.95rem] tracking-[0.12em] text-pace-ink transition hover:text-pace-yellow"
-            >
-              Community
-            </Link>
-            <Link
-              href="/help"
-              className="pace-nav-link font-bebas text-[0.95rem] tracking-[0.12em] text-pace-ink transition hover:text-pace-yellow"
-            >
-              Help
-            </Link>
+            {/* the same order as the menu on the other pages (components/MarketingNav.tsx); on a phone the logo is Home */}
+            {[
+              ["/landing.html", "Home"],
+              ["/rewards", "Rewards"],
+              ["/community", "Community"],
+              ["/how", "How It Works"],
+              ["/gallery", "Gallery"],
+              ["/help", "Help"],
+            ].map(([href, label]) => (
+              <Link
+                key={href}
+                href={href}
+                prefetch={href === "/landing.html" ? false : undefined}
+                className={`pace-nav-link font-bebas text-[0.92rem] tracking-[0.06em] text-pace-ink transition hover:text-pace-yellow sm:text-[0.95rem] sm:tracking-[0.12em] ${label === "Home" ? "max-sm:!hidden" : ""}`}
+              >
+                {label}
+              </Link>
+            ))}
           </nav>
           {showHeaderStartOver ? (
             <button

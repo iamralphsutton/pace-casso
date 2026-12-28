@@ -8,7 +8,7 @@ const MAX_UNDO = 20;
 const SIZES = [
   { label: "S", frac: 0.008 },
   { label: "M", frac: 0.02 },
-  { label: "L", frac: 0.05 },
+  { label: "L", frac: 0.1 },
 ];
 
 type Tool = "erase" | "pen";

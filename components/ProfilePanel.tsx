@@ -144,6 +144,15 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
     return () => window.removeEventListener("hashchange", read);
   }, [load]);
 
+  // coming from "Save for later" the browser kept the old page's scroll, past the line that says why they are here
+  const who = !me ? "" : me.user ? "in" : "out";
+  useEffect(() => {
+    if (!saving || !who) return;
+    const form = document.getElementById("save-title");
+    if (form) form.scrollIntoView({ block: "center" });
+    else window.scrollTo(0, 0);
+  }, [saving, who]);
+
   // the page fills in after it opens, so the link from the Gallery finds its place then
   const signedIn = Boolean(me?.user);
   const owner = Boolean(me?.user?.owner);

@@ -723,6 +723,70 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
     );
   }
 
+  const wordsForm =
+    sketch?.state === "ready" && !textOnly ? (
+      <form
+        className="mb-4 max-w-2xl rounded-lg border border-pace-line bg-pace-white px-3 py-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const next = plainName(name);
+          if (next && next !== plainName(sketch.words ?? "")) setTyped(next);
+        }}
+      >
+        <label htmlFor="draw-name" className="text-sm font-semibold">
+          {sketch.words ? "Your words" : "Want to run the words instead?"}
+        </label>
+        <p className="mt-1 text-sm leading-relaxed text-pace-muted">
+          {/* words and pictures are separate runs (Ralph, Dec 28): together each one shrinks and neither reads */}
+          {!sketch.words
+            ? "Type them and we'll draw just the words, as their own run."
+            : typed && plainName(sketch.words) === typed
+              ? `Now drawing "${sketch.words}".`
+              : `We read "${sketch.words}". Wrong? Fix it here.`}{" "}
+          {sketch.words && plainName(sketch.words).length > NAME_ROW
+            ? `Only ${NAME_ROW} letters fit, so you'll get the first part.`
+            : `Up to ${NAME_ROW} letters. Fewer letters, shorter run.`}{" "}
+          This starts your edits over.
+        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <input
+            id="draw-name"
+            type="text"
+            value={name}
+            maxLength={40}
+            autoComplete="off"
+            onChange={(e) => setName(e.target.value)}
+            placeholder="YOUR WORDS"
+            className="block w-56 max-w-full rounded border border-pace-line px-3 py-2 text-sm font-normal uppercase"
+          />
+          <button
+            type="submit"
+            disabled={!plainName(name) || plainName(name) === plainName(sketch.words ?? "")}
+            className="pace-btn-ghost pace-btn-ghost--sm disabled:opacity-50"
+          >
+            Draw the words
+          </button>
+          {typed ? (
+            <button
+              type="button"
+              onClick={() => {
+                setTyped(null);
+                setName("");
+              }}
+              className="pace-btn-ghost pace-btn-ghost--sm"
+            >
+              Back to my picture
+            </button>
+          ) : null}
+        </div>
+        {typed && plainName(sketch.words ?? "") !== typed ? (
+          <p className="mt-2 text-sm text-red-700">
+            Couldn&apos;t change the words. Try again in a few minutes, or fix it with the pen.
+          </p>
+        ) : null}
+      </form>
+    ) : null;
+
   return (
     <div>
       <h1 className="font-pace-heading text-3xl uppercase tracking-wide text-pace-blue sm:text-4xl">
@@ -839,68 +903,7 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
                 {sketch.words ? `Streets only have room for ${NAME_ROW} big letters.` : "Pictures come out better without words."}
               </p>
             ) : null}
-            {sketch?.state === "ready" && !textOnly ? (
-              <form
-                className="mb-4 max-w-2xl rounded-lg border border-pace-line bg-pace-white px-3 py-3"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const next = plainName(name);
-                  if (next && next !== plainName(sketch.words ?? "")) setTyped(next);
-                }}
-              >
-                <label htmlFor="draw-name" className="text-sm font-semibold">
-                  {sketch.words ? "Your words" : "Want to run the words instead?"}
-                </label>
-                <p className="mt-1 text-sm leading-relaxed text-pace-muted">
-                  {/* words and pictures are separate runs (Ralph, Dec 28): together each one shrinks and neither reads */}
-                  {!sketch.words
-                    ? "Type them and we'll draw just the words, as their own run."
-                    : typed && plainName(sketch.words) === typed
-                      ? `Now drawing "${sketch.words}".`
-                      : `We read "${sketch.words}". Wrong? Fix it here.`}{" "}
-                  {sketch.words && plainName(sketch.words).length > NAME_ROW
-                    ? `Only ${NAME_ROW} letters fit, so you'll get the first part.`
-                    : `Up to ${NAME_ROW} letters. Fewer letters, shorter run.`}{" "}
-                  This starts your edits over.
-                </p>
-                <div className="mt-2 flex flex-wrap items-center gap-3">
-                  <input
-                    id="draw-name"
-                    type="text"
-                    value={name}
-                    maxLength={40}
-                    autoComplete="off"
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="YOUR WORDS"
-                    className="block w-56 max-w-full rounded border border-pace-line px-3 py-2 text-sm font-normal uppercase"
-                  />
-                  <button
-                    type="submit"
-                    disabled={!plainName(name) || plainName(name) === plainName(sketch.words ?? "")}
-                    className="pace-btn-ghost pace-btn-ghost--sm disabled:opacity-50"
-                  >
-                    Draw the words
-                  </button>
-                  {typed ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setTyped(null);
-                        setName("");
-                      }}
-                      className="pace-btn-ghost pace-btn-ghost--sm"
-                    >
-                      Back to my picture
-                    </button>
-                  ) : null}
-                </div>
-                {typed && plainName(sketch.words ?? "") !== typed ? (
-                  <p className="mt-2 text-sm text-red-700">
-                    Couldn&apos;t change the words. Try again in a few minutes, or fix it with the pen.
-                  </p>
-                ) : null}
-              </form>
-            ) : null}
+            {sketch?.words ? wordsForm : null}
             {drawings.length > 1 ? (
               <div className="mb-4">
                 <p className="text-sm font-semibold">Pick your favorite</p>
@@ -933,6 +936,8 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
               </div>
             ) : null}
             <LineArtEditor ref={editorRef} file={editorFile} />
+            {/* a picture without words: the offer comes after the tools, not in between (Dec 28 review) */}
+            {sketch?.words ? null : <div className="mt-4">{wordsForm}</div>}
           </div>
         ) : null}
         <div className="flex max-w-md flex-col gap-4">

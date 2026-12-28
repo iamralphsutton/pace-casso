@@ -305,13 +305,13 @@ export default function Step5RouteComplete({
     cleanLineTone === "ready"
       ? "Clean line"
       : cleanLineTone === "check"
-        ? "A bit messy"
-        : "Pretty messy";
+        ? "Good to go"
+        : "Worth a look";
   const cleanLineDetail =
     cleanLineTone === "ready"
       ? "Nice clean line."
       : cleanLineTone === "check"
-        ? "A little doubling back. Still runs fine."
+        ? "It doubles back a little. Runs fine."
         : "Lots of doubling back. Worth a tweak.";
   const artworkMatchTone =
     artworkMatchScore == null
@@ -583,15 +583,12 @@ export default function Step5RouteComplete({
                     if (keepDrawn(routeLine)) window.location.assign(SAVE_DRAWN);
                     else setExportHint("Your browser blocks saving. Get the file below instead.");
                   }}
-                  className="pace-btn-ghost mt-2 w-full"
+                  className="pace-btn-ghost order-first w-full"
                 >
                   Save for later
                 </button>
               ) : null}
-              <span className="mt-2 font-bebas text-[11px] tracking-[0.12em] text-pace-muted">
-                Send to my watch or app
-              </span>
-              <div className="flex flex-col gap-2">
+              <div className="order-first flex flex-col gap-2">
                 {pathVertices >= 2 ? (
                   <div className="overflow-hidden rounded-lg border border-pace-line">
                     <SendRoute file={routeAs} />
@@ -605,6 +602,9 @@ export default function Step5RouteComplete({
                     {exportHint}
                   </p>
                 ) : null}
+                <details>
+                <summary className="pace-tap cursor-pointer py-2 text-xs font-semibold text-pace-blue">More files</summary>
+                <div className="mt-1 flex flex-col gap-2">
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
@@ -652,6 +652,8 @@ export default function Step5RouteComplete({
                     </span>
                   </button>
                 )}
+                </div>
+                </details>
               </div>
               {animError && (
                 <p className="text-[11px] leading-snug text-red-600">
@@ -737,7 +739,7 @@ export default function Step5RouteComplete({
           </div>
         </div>
 
-        <div className="min-h-[min(520px,58vh)] flex-1 lg:min-h-[calc(100dvh-12rem)]">
+        <div className="order-first h-[46vh] min-h-[280px] lg:order-none lg:h-auto lg:flex-1 lg:min-h-[calc(100dvh-12rem)]">
           {pathVertices >= 2 || (showArtControls && showArtOnMap && hasArt) ? (
             <Step5PreviewMap
               routeLine={routeLine}

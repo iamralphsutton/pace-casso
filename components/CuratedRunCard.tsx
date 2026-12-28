@@ -46,28 +46,45 @@ export default function CuratedRunCard({ run, reward, like, away }: { run: Curat
   const mine = edited(run.id);
   const file = (kind: "gpx" | "tcx") => routeFile(mine?.points ?? run.coords, run.title, mine?.km ?? run.distanceKm, kind);
   // the older routes carry their distance inside `area`: "Midtown · 16.4 km, one continuous line"
-  const facts = `${run.area.replace(/ · [\d.]+ km, one continuous line$/, "")} · ${formatDistance(run.distanceKm, "km")}`;
+  const place = run.area.replace(/ · [\d.]+ km, one continuous line$/, "");
   const [{ paceSecPerKm }] = useRunnerProfile();
-  const takes = (km: number) => `about ${formatDuration(estimateSeconds(km, paceSecPerKm))}`;
+  /** miles first, like the length buttons above the Gallery */
+  const takes = (km: number) => `${formatDistance(km, "mi")} · about ${formatDuration(estimateSeconds(km, paceSecPerKm))}`;
   const line = mine?.points ?? run.coords;
 
+  // an open preview is a step in the history, so Back on a phone closes it instead of leaving the page (Dec 28 review)
+  const show = useCallback(() => {
+    if (window.history.state?.paceRoute !== run.id) window.history.pushState({ ...window.history.state, paceRoute: run.id }, "");
+    setOpen(true);
+  }, [run.id]);
   const close = useCallback(() => {
     setOpen(false);
-    // so the same link opens it again
-    if (window.location.hash === `#${run.id}`) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    if (window.history.state?.paceRoute === run.id) window.history.back();
+  }, [run.id]);
+  useEffect(() => {
+    const onPop = () => {
+      const here = window.history.state?.paceRoute === run.id;
+      setOpen(here);
+      if (here) return;
+      setEditing(false);
+      // so the same link opens it again
+      if (window.location.hash === `#${run.id}`) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
   }, [run.id]);
 
   // the landing page's gallery tiles link to /gallery#<id> (Ralph, Oct 30:
   // "the route gallery does nothing on the main site"), so open that preview
   useEffect(() => {
     const look = () => {
-      if (window.location.hash === `#${run.id}`) setOpen(true);
+      if (window.location.hash === `#${run.id}`) show();
     };
     look();
     // a link further down the same page (Rewards) only changes the hash
     window.addEventListener("hashchange", look);
     return () => window.removeEventListener("hashchange", look);
-  }, [run.id]);
+  }, [run.id, show]);
 
   useEffect(() => {
     if (!open) return;
@@ -90,7 +107,7 @@ export default function CuratedRunCard({ run, reward, like, away }: { run: Curat
       {like ? <div className="absolute right-2 top-2 z-10 rounded-full border border-pace-line bg-pace-white shadow-sm">{like}</div> : null}
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={show}
         className="pace-card-editorial group flex flex-1 flex-col overflow-hidden text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pace-yellow focus-visible:ring-offset-2"
         title={`Preview ${run.title} on the map`}
       >
@@ -111,9 +128,8 @@ export default function CuratedRunCard({ run, reward, like, away }: { run: Curat
           <h3 className="font-bebas text-lg tracking-[0.08em] text-pace-ink">
             {run.title}
           </h3>
-          <p className="mt-0.5 font-bebas text-[11px] tracking-[0.14em] text-pace-yellow">
-            {facts} · {takes(run.distanceKm)}
-          </p>
+          <p className="mt-0.5 text-sm font-semibold text-pace-ink">{takes(run.distanceKm)}</p>
+          <p className="mt-0.5 text-xs text-pace-muted">{place}</p>
           {away ? <p className="mt-1 text-xs font-semibold">{away}</p> : null}
           {reward ? (
             <p className="mt-3 rounded border-l-2 border-pace-yellow bg-pace-warm px-3 py-2 text-sm">
@@ -146,9 +162,8 @@ export default function CuratedRunCard({ run, reward, like, away }: { run: Curat
                 <h3 className="font-bebas text-xl tracking-[0.08em] text-pace-ink">
                   {run.title}
                 </h3>
-                <p className="mt-0.5 font-bebas text-[11px] tracking-[0.14em] text-pace-yellow">
-                  {mine ? `With your changes · ${formatDistance(mine.km, "km")} · ${takes(mine.km)}` : `${facts} · ${takes(run.distanceKm)}`}
-                </p>
+                <p className="mt-0.5 text-sm font-semibold text-pace-ink">{takes(mine?.km ?? run.distanceKm)}</p>
+                <p className="mt-0.5 text-xs text-pace-muted">{mine ? "With your changes" : place}</p>
               </div>
               <button
                 ref={closeButton}
@@ -220,8 +235,8 @@ export default function CuratedRunCard({ run, reward, like, away }: { run: Curat
                 )}{" "}
                 <Link
                   href={reward && reward.status !== "example" ? "/rewards#submit" : "/profile"}
-                  // on Rewards itself the form is further down this page, under the preview
-                  onClick={close}
+                  // on Rewards itself the form is further down this page, under the preview; no step back, that would undo the link
+                  onClick={() => setOpen(false)}
                   className="text-pace-blue underline underline-offset-2"
                 >
                   {reward && reward.status !== "example" ? "Ran it? Upload your run" : "Add a run"}
