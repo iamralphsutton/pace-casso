@@ -215,6 +215,25 @@ export function withoutTip(streets: LatLng[], dropped: LatLng): LatLng[] {
   return removeStretch(streets, s);
 }
 
+/** what the street finder sends back, as far as it is used here */
+export type WalkingAnswer = {
+  routes?: { distance?: number; geometry?: { coordinates?: [number, number][] }; legs?: { steps?: { mode?: string }[] }[] }[];
+};
+/**
+ * The street finder's answer as a line. "water": it goes by ferry, which it
+ * still does when a spot was dropped nearest to a ferry line, even when told
+ * not to (Dec 28: a small drag into the East River added 16 km of river).
+ * "far": the only way there is a big detour, such as over a bridge and back.
+ */
+export function readStreets(data: WalkingAnswer, through: LatLng[]): LatLng[] | "water" | "far" | null {
+  const route = data.routes?.[0];
+  const coords = route?.geometry?.coordinates;
+  if (!route || !coords || coords.length < 2) return null;
+  if (route.legs?.some((l) => l.steps?.some((s) => s.mode === "ferry"))) return "water";
+  const line = coords.map(([lng, lat]): LatLng => [lat, lng]);
+  return lineLengthMeters(line) > 3 * lineLengthMeters(through) + 600 ? "far" : line;
+}
+
 /** puts the new streets in place of the stretch */
 export function pull(line: LatLng[], m: number, s: Stretch, streets: LatLng[]): LatLng[] {
   const total = lineLengthMeters(line);

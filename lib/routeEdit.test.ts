@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import routes from "./data/draw-gallery-routes.json";
 import { haversineMeters } from "./haversine";
 import { cumulativeMeters, lineLengthMeters, type LatLng } from "./tapRoute";
-import { facing, gapToJoin, isLoop, moveStart, part, pointAt, pull, pullStretch, pullVia, removeStretch, sameDrawing, startNear, strayAt, withoutTip } from "./routeEdit";
+import { facing, gapToJoin, isLoop, moveStart, part, pointAt, pull, pullStretch, pullVia, readStreets, removeStretch, sameDrawing, startNear, strayAt, withoutTip } from "./routeEdit";
 
 const K = 111195; // metres in a degree of latitude, as haversineMeters has it
 const at = (x: number, y: number): LatLng => [40 + y / K, -74 + x / (K * Math.cos((40 * Math.PI) / 180))];
@@ -103,5 +103,19 @@ for (const [id, raw] of Object.entries(routes)) {
 assert(!sameDrawing(loop, [at(0, 0)]));
 assert(!sameDrawing(loop, [at(90000, 0), at(90500, 0), at(90500, 900)]), "another town");
 assert(!sameDrawing(loop, part(loop, 0, 100)), "next to nothing left");
+
+// the street finder's answer: never a ferry, never a huge detour
+{
+  const answer = (line: LatLng[], ...modes: string[]) => ({
+    routes: [{ geometry: { coordinates: line.map(([a, b]): [number, number] => [b, a]) }, legs: [{ steps: modes.map((mode) => ({ mode })) }] }],
+  });
+  const via = [at(0, 0), at(200, 100), at(400, 0)];
+  const way = [at(0, 0), at(200, 0), at(200, 100), at(400, 100), at(400, 0)];
+  assert.deepEqual(readStreets(answer(way, "walking"), via), way);
+  assert.equal(readStreets(answer(way, "walking", "ferry"), via), "water");
+  assert.equal(readStreets(answer([at(0, 0), at(0, 3000), at(400, 3000), at(400, 0)], "walking"), via), "far", "over a bridge and back");
+  assert.equal(readStreets({ routes: [] }, via), null);
+  assert.equal(readStreets({}, via), null);
+}
 
 console.log("routeEdit tests ok", spot(loop, 1) > 0);

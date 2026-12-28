@@ -10,7 +10,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { fetchMapboxWalkingDirectionsJson } from "../lib/mapboxClient";
-import { facing, gapToJoin, isLoop, moveStart, pull, pullStretch, pullVia, removeStretch, sameDrawing, startNear, strayAt, tidy, withoutTip } from "../lib/routeEdit";
+import { facing, gapToJoin, isLoop, moveStart, pull, pullStretch, pullVia, readStreets, removeStretch, sameDrawing, startNear, strayAt, tidy, withoutTip, type WalkingAnswer } from "../lib/routeEdit";
 import { formatDistance, useRunnerProfile } from "../lib/runnerProfile";
 import { lineLengthMeters, type LatLng } from "../lib/tapRoute";
 import MapChunkFallback from "./MapChunkFallback";
@@ -25,24 +25,24 @@ const TOOLS: { id: Tool; label: string; how: string }[] = [
   { id: "move", label: "Move a line", how: "Tap the line, then drag the white dot." },
 ];
 
-/** the walking way through these spots, or null when it cannot be had */
-async function streets(through: LatLng[]): Promise<LatLng[] | null> {
+const NO_STREETS = "Couldn't find streets for that. Try again?";
+const IN_WATER = "That spot is in the water. Drop it on a street.";
+const TOO_FAR = "That needs a huge detour, so we left it alone. Try a spot closer by.";
+
+/** the walking way through these spots, or why it cannot be had */
+async function streets(through: LatLng[]): Promise<{ line: LatLng[] } | { no: string }> {
   for (let go = 0; go < 3; go++) {
     if (go) await new Promise((r) => setTimeout(r, 300 * 2 ** go));
     try {
-      const data = (await fetchMapboxWalkingDirectionsJson({ coordinates: through, steps: false })) as {
-        routes?: { geometry?: { coordinates?: [number, number][] } }[];
-      };
-      const line = data.routes?.[0]?.geometry?.coordinates;
-      return line && line.length > 1 ? line.map(([lng, lat]) => [lat, lng]) : null;
+      // the steps say when a part of the way is a ferry
+      const found = readStreets((await fetchMapboxWalkingDirectionsJson({ coordinates: through, steps: true })) as WalkingAnswer, through);
+      return Array.isArray(found) ? { line: found } : { no: found === "water" ? IN_WATER : found === "far" ? TOO_FAR : NO_STREETS };
     } catch {
       /* again */
     }
   }
-  return null;
+  return { no: NO_STREETS };
 }
-
-const NO_STREETS = "Couldn't find streets for that. Try again?";
 
 export default function RouteEditor({
   points,
@@ -138,8 +138,8 @@ export default function RouteEditor({
       setBusy(true);
       const found = await streets(gap);
       setBusy(false);
-      if (!found) return setSay(NO_STREETS);
-      join = found;
+      if ("no" in found) return setSay(found.no);
+      join = found.line;
       if (lineLengthMeters([gap[0], ...join, gap[1]]) > cut.at.to - cut.at.from - 10)
         return setSay("That line has to stay, there's no shorter way. Try Move a line.");
     }
@@ -153,11 +153,13 @@ export default function RouteEditor({
     setSay(null);
     const found = await streets(pullVia(grab.line, grab.m, grab.stretch, to));
     setBusy(false);
-    if (!found) {
+    if ("no" in found) {
       setGrab(null);
-      return setSay(NO_STREETS);
+      return setSay(found.no);
     }
-    add(startNear(pull(grab.line, grab.m, grab.stretch, withoutTip(found, to)), line[0]), "Moved. Don't like it? Tap Undo.");
+    const next = startNear(pull(grab.line, grab.m, grab.stretch, withoutTip(found.line, to)), line[0]);
+    const more = lineLengthMeters(next) - lineLengthMeters(line);
+    add(next, `Moved.${more >= 500 ? ` That adds ${long(more)}.` : ""} Don't like it? Tap Undo.`);
   }
 
   const undo = () => {

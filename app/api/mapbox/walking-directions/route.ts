@@ -93,6 +93,8 @@ export async function POST(req: Request) {
   url.searchParams.set("overview", overview);
   url.searchParams.set("steps", steps ? "true" : "false");
   url.searchParams.set("alternatives", "false");
+  // nobody runs on a ferry (Dec 28: an edit went up the East River and back)
+  url.searchParams.set("exclude", "ferry");
   if (language) url.searchParams.set("language", language);
   url.searchParams.set("access_token", token);
 
