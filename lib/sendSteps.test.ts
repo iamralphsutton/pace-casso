@@ -8,7 +8,10 @@ for (const app of SEND_APPS) {
     const plan = sendPlan(app, device);
     assert.ok(plan.steps.length >= 1, `${app} on ${device} says what to do`);
     // never sent to the device they are already holding
-    if (plan.file === null) assert.strictEqual(plan.go, device === "computer" ? "phone" : "computer", `${app} on ${device}`);
+    if (plan.file === null) {
+      const here = { computer: ["computer"], android: ["phone", "Android phone"], iphone: ["phone", "iPhone"] }[device];
+      assert.ok(!here.includes(plan.go), `${app} on ${device}`);
+    }
   }
 }
 // strava.com on a phone opens the app and goes nowhere (Ralph, Dec 27)
@@ -17,6 +20,9 @@ assert.ok(sendPlan("strava", "computer").steps.join(" ").includes("paid plan"));
 assert.strictEqual(sendPlan("garmin", "computer").file, "tcx", "the course file carries the turn alerts");
 assert.strictEqual(sendPlan("garmin", "android").file, "gpx");
 
+assert.deepStrictEqual(DEVICES.map((d) => sendPlan("apple", d).file), [null, null, "gpx"], "an Apple Watch goes with an iPhone");
+assert.deepStrictEqual(DEVICES.map((d) => sendPlan("samsung", d).file), [null, "gpx", null], "a Galaxy Watch goes with an Android phone");
+assert.ok(afterSaving("apple", "iphone")![0].includes("WorkOutDoors"));
 assert.ok(afterSaving("garmin", "android")![0].includes("Garmin Connect"), "a saved file is never the last word on a phone");
 for (const app of SEND_APPS) {
   assert.ok(afterSaving(app, "android")?.length && afterSaving(app, "iphone")?.length);

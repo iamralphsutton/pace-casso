@@ -21,6 +21,8 @@ export type CuratedRun = {
   distanceKm: number;
   /** [lat, lng] polyline along real walkable streets. */
   coords: [number, number][];
+  /** when it came into the Gallery, for "Newest" */
+  added?: number;
   /** made on /draw (lib/drawGallery.ts): on mapped streets, not checked leg by leg like the others */
   fromDraw?: boolean;
   /** the company whose logo it is; shown on /rewards instead of the gallery */

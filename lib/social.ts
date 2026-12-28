@@ -11,7 +11,7 @@ import type { Kv } from "./kv";
  * on it, or GALLERY and a route's id. Each is written down twice, under what
  * was liked and under who liked it, so a deleted profile takes its likes along.
  */
-export const GALLERY = "gallery";
+export { GALLERY } from "./galleryBrowse";
 export const MAX_FOLLOWS = 50;
 
 const likesKey = (owner: string) => `social:likes:${owner}`;

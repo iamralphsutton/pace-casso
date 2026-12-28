@@ -285,6 +285,7 @@ export async function runnersGallery(kv: Kv, max = 60, not?: string): Promise<Cu
         distanceKm: e.km,
         coords,
         fromDraw: true,
+        added: e.decided ?? e.sent,
         by: { name: user.name, slug: user.shown ? user.slug : undefined },
       };
     }),

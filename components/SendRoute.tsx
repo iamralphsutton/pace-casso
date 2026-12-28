@@ -117,7 +117,7 @@ export default function SendRoute({ file, link = null, changed = false }: Props)
             </button>
           ) : link ? (
             <button type="button" onClick={() => void passLink()} className="pace-btn-primary mt-3 px-5 py-2 text-xs">
-              {plan.go === "computer" ? "Send the link to my computer" : "Send the link to my phone"}
+              Send the link to my {plan.go}
             </button>
           ) : (
             <button type="button" onClick={() => void get("gpx")} className="pace-btn-primary mt-3 px-5 py-2 text-xs">

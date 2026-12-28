@@ -7,6 +7,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import type { CuratedRun } from "../lib/curatedManhattanRuns";
 import type { CardReward } from "../lib/rewardCampaigns";
 import { formatDistance } from "../lib/distance";
+import { isLoop } from "../lib/galleryBrowse";
+import { estimateSeconds, formatDuration, useRunnerProfile } from "../lib/runnerProfile";
 import { useEditedRoutes } from "../lib/editedRoutes";
 import { routeFile } from "../lib/routeFile";
 import RouteMap from "./RouteMap";
@@ -34,7 +36,7 @@ const REWARD_LABEL: Record<CardReward["status"], string> = {
  * of the actual route — sending it to a watch or app lives inside the preview, so nobody
  * gets a surprise download from a single click.
  */
-export default function CuratedRunCard({ run, reward, like }: { run: CuratedRun; reward?: CardReward; /** its like button */ like?: ReactNode }) {
+export default function CuratedRunCard({ run, reward, like, away }: { run: CuratedRun; reward?: CardReward; /** "0.4 mi from you" */ away?: string; /** its like button */ like?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const closeButton = useRef<HTMLButtonElement>(null);
   /** this person's own version of the route, when they changed it */
@@ -45,6 +47,9 @@ export default function CuratedRunCard({ run, reward, like }: { run: CuratedRun;
   const file = (kind: "gpx" | "tcx") => routeFile(mine?.points ?? run.coords, run.title, mine?.km ?? run.distanceKm, kind);
   // the older routes carry their distance inside `area`: "Midtown · 16.4 km, one continuous line"
   const facts = `${run.area.replace(/ · [\d.]+ km, one continuous line$/, "")} · ${formatDistance(run.distanceKm, "km")}`;
+  const [{ paceSecPerKm }] = useRunnerProfile();
+  const takes = (km: number) => `about ${formatDuration(estimateSeconds(km, paceSecPerKm))}`;
+  const line = mine?.points ?? run.coords;
 
   const close = useCallback(() => {
     setOpen(false);
@@ -107,8 +112,9 @@ export default function CuratedRunCard({ run, reward, like }: { run: CuratedRun;
             {run.title}
           </h3>
           <p className="mt-0.5 font-bebas text-[11px] tracking-[0.14em] text-pace-yellow">
-            {facts}
+            {facts} · {takes(run.distanceKm)}
           </p>
+          {away ? <p className="mt-1 text-xs font-semibold">{away}</p> : null}
           {reward ? (
             <p className="mt-3 rounded border-l-2 border-pace-yellow bg-pace-warm px-3 py-2 text-sm">
               <span className="block text-[11px] font-semibold text-pace-muted">{REWARD_LABEL[reward.status]}</span>
@@ -140,8 +146,8 @@ export default function CuratedRunCard({ run, reward, like }: { run: CuratedRun;
                 <h3 className="font-bebas text-xl tracking-[0.08em] text-pace-ink">
                   {run.title}
                 </h3>
-                <p className="mt-0.5 truncate font-bebas text-[11px] tracking-[0.14em] text-pace-yellow">
-                  {mine ? `With your changes · ${formatDistance(mine.km, "km")}` : facts}
+                <p className="mt-0.5 font-bebas text-[11px] tracking-[0.14em] text-pace-yellow">
+                  {mine ? `With your changes · ${formatDistance(mine.km, "km")} · ${takes(mine.km)}` : `${facts} · ${takes(run.distanceKm)}`}
                 </p>
               </div>
               <button
@@ -154,16 +160,40 @@ export default function CuratedRunCard({ run, reward, like }: { run: CuratedRun;
                 ×
               </button>
             </div>
-            <div className={`p-3 ${sending ? "hidden h-[38dvh] min-h-[304px] shrink-0 [@media(min-width:640px)_and_(min-height:780px)]:block" : "h-[min(55dvh,460px)] min-h-[320px]"}`}>
+            <div className={`p-3 ${sending ? "hidden h-[38dvh] min-h-[304px] shrink-0 [@media(min-width:640px)_and_(min-height:780px)]:block" : "h-[min(42dvh,460px)] min-h-[304px] shrink-0 sm:h-[min(55dvh,460px)]"}`}>
               <Step5PreviewMap
                 key={sending ? "small" : "full"} // a map that was hidden comes back blank, so draw it again
-                routeLine={mine?.points ?? run.coords}
+                routeLine={line}
                 originalArt={[]}
                 showOriginalArt={false}
                 slim={run.fromDraw}
-                showEndpoints={run.fromDraw || Boolean(mine)}
+                showEndpoints
               />
             </div>
+            {sending ? null : (
+              <p className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 pb-3 text-xs text-pace-muted">
+                {isLoop(line) ? (
+                  <span>
+                    <span aria-hidden className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-green-600" />
+                    Start and finish. It&apos;s a loop.
+                  </span>
+                ) : (
+                  <>
+                    <span>
+                      <span aria-hidden className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-green-600" />
+                      Start
+                    </span>
+                    <span>
+                      <span aria-hidden className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-gray-900" />
+                      Finish
+                    </span>
+                  </>
+                )}
+                <a href={`https://www.google.com/maps/search/?api=1&query=${line[0][0]},${line[0][1]}`} target="_blank" rel="noopener noreferrer" className="pace-tap font-semibold text-pace-blue">
+                  See where it starts →
+                </a>
+              </p>
+            )}
             {/* the steps take the map's place on a small or short screen, so they are never below the fold */}
             {sending ? (
               <div className="min-h-0 overflow-y-auto">

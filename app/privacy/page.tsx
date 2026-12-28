@@ -47,6 +47,10 @@ export default function PrivacyPage() {
             Hit Delete my profile and your profile, runs, routes and codes are gone. Only the scrambled fingerprints stay, so a run can&apos;t be used twice. Pictures you uploaded to draw are separate: email us and we&apos;ll remove them.
           </p>
 
+          <p className="mt-4 text-sm leading-relaxed text-pace-muted">
+            <strong className="text-pace-ink">Closest to me.</strong>{" "}In the Gallery your browser asks before it shares where you are. It&apos;s used right there on your device to sort the routes. We never get it.
+          </p>
+
           <h2 id="disclaimer" className="mt-12 scroll-mt-28 border-t border-pace-line pt-8 font-pace-heading text-2xl uppercase tracking-wide text-pace-blue">
             Disclaimer
           </h2>

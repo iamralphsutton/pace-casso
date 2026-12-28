@@ -51,12 +51,21 @@ export default function HelpPage() {
             </p>
           </Section>
 
+          <Section title="Can I keep a route for later?">
+            <p>
+              Yep. Hit <strong className="text-pace-ink">Save for later</strong>{" "}and it waits in My routes on your profile.
+            </p>
+          </Section>
+
           <Section title="How do I get it on my phone or watch?">
             <p>
               Hit <strong className="text-pace-ink">Send to my watch or app</strong>{" "}and pick yours. You get the right file and what to do with it.
             </p>
             <p className="mt-2">
               Garmin and Strava work from a computer. COROS and Suunto work from your phone. Garmin works on Android too.
+            </p>
+            <p className="mt-2">
+              Apple Watch? You need an app that loads routes, like WorkOutDoors. Samsung? It goes in through Samsung Health, and shows on the Watch Ultra and Watch5 Pro.
             </p>
             <p className="mt-2">
               Strava only does routes on its paid plan. That&apos;s them, not us.

@@ -193,6 +193,53 @@ test.describe("smoke", () => {
     await expect(page.locator(".pace-otg-point")).toHaveCount(0);
   });
 
+  test("a drawn route can be saved for later", async ({ page }) => {
+    // no routing service here: the line itself is the route
+    await page.goto("/create/draw");
+    await page.getByRole("button", { name: /^Draw in/ }).click({ timeout: 30_000 });
+    await page.getByRole("button", { name: "Freehand", exact: true }).click();
+    const map = (await page.locator(".leaflet-container").boundingBox())!;
+    await page.mouse.move(map.x + map.width * 0.4, map.y + map.height * 0.4);
+    await page.mouse.down();
+    await page.mouse.move(map.x + map.width * 0.7, map.y + map.height * 0.7, { steps: 8 });
+    await page.mouse.up();
+    await page.getByRole("button", { name: /^Done/ }).click({ timeout: 20_000 });
+    await page.getByRole("button", { name: "Save for later" }).click({ timeout: 20_000 });
+    await expect(page.getByText("Make a profile or sign in to save your route.")).toBeVisible({ timeout: 20_000 });
+    await page.locator("#profile-name").fill("Saver");
+    await page.getByRole("button", { name: "Make my profile" }).click();
+    await page.getByLabel("What's it called?").fill("Sunday squiggle");
+    await page.getByRole("button", { name: "Save it" }).click();
+    await expect(page.getByText("Saved. It's under My routes, ready when you are.")).toBeVisible();
+    await expect(page.getByText("Sunday squiggle").first()).toBeVisible();
+  });
+
+  test("the eraser shows what it erases, and grows with the size", async ({ page }) => {
+    // no drawing helper here: the picture itself comes up to touch up
+    await page.route("**/api/draw-job**", (r) => r.fulfill({ status: 500, body: "{}" }));
+    await page.goto("/draw");
+    await page.locator('input[type="file"]').first().setInputFiles("public/curated/draw-short-bolt.png");
+    const canvas = page.getByLabel("Your picture - draw on it to edit");
+    await expect(canvas).toBeVisible({ timeout: 20_000 });
+    const brush = page.locator("[data-brush]");
+    const box = (await canvas.boundingBox())!;
+    expect(Math.abs(box.width - box.height)).toBeLessThan(2); // a square picture stays square
+    const rings: number[] = [];
+    for (const size of ["S", "M", "L"]) {
+      await page.getByRole("button", { name: size, exact: true }).click();
+      await canvas.hover();
+      await expect(brush.locator("span").first()).toBeVisible();
+      rings.push((await brush.locator("span").first().boundingBox())!.width);
+    }
+    expect(rings[0]).toBeLessThan(rings[1]);
+    expect(Math.abs(rings[2] - box.width * 0.05)).toBeLessThan(1.5); // the true width of the stroke
+    await page.getByRole("button", { name: "Pen", exact: true }).click();
+    await canvas.hover();
+    await expect(brush).toHaveAttribute("data-brush", "pen");
+    await page.mouse.move(2, 2);
+    await expect(brush.locator("span").first()).toBeHidden();
+  });
+
   test("ready-made shapes are still there", async ({ page }) => {
     await page.goto("/create/draw");
     await page.getByRole("button", { name: /ready-made shape/ }).click({ timeout: 30_000 });
@@ -219,11 +266,33 @@ test.describe("smoke", () => {
     await heart.click();
     await expect(page.locator('button[aria-pressed="true"]')).toBeEnabled();
     await page.goto("/gallery");
+    const mine = page.locator('button[aria-pressed="true"][aria-label^="Like "]');
     await page.getByRole("button", { name: /^Like / }).first().click();
-    await expect(page.locator('button[aria-pressed="true"]')).toBeEnabled();
+    await expect(mine).toBeEnabled();
     await page.reload();
-    await expect(page.locator('button[aria-pressed="true"]')).toHaveCount(1);
-    await expect(page.locator("ol li").first()).toBeVisible();
+    await expect(mine).toHaveCount(1);
+  });
+
+  test("the gallery sorts, filters and finds what is close", async ({ page, context }) => {
+    await context.grantPermissions(["geolocation"]);
+    await context.setGeolocation({ latitude: 40.7756, longitude: -73.915 });
+    await page.goto("/gallery");
+    const first = page.locator("h3").first();
+    await page.getByRole("button", { name: "Shortest" }).click();
+    await expect(first).toHaveText("Lightning Bolt");
+    await page.getByRole("button", { name: "Closest to me" }).click();
+    await expect(first).toHaveText("Astoria Heart");
+    await expect(page.getByText(/mi from you/).first()).toBeVisible();
+    await page.getByLabel("Closest to").selectOption("Bay Ridge");
+    await expect(first).toHaveText("Bay Ridge Star");
+    await page.getByRole("button", { name: "Under 5 mi" }).click();
+    await expect(page.getByText(/^\d+ routes$/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Umbrella" })).toHaveCount(0);
+    await page.getByTitle("Preview Bay Ridge Star on the map").click();
+    await expect(page.getByRole("link", { name: /See where it starts/ })).toBeVisible();
+    await page.getByRole("button", { name: "Send to my watch or app" }).click();
+    await page.getByRole("button", { name: "Apple Watch" }).click();
+    await expect(page.getByRole("button", { name: "Send the link to my iPhone" })).toBeVisible();
   });
 
   test("help page loads", async ({ page }) => {

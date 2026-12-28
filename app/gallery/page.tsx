@@ -1,19 +1,20 @@
 import Link from "next/link";
 import MarketingNav from "../../components/MarketingNav";
 import SiteFooter from "../../components/SiteFooter";
-import CuratedRunCard from "../../components/CuratedRunCard";
+import GalleryBrowser, { type GalleryRun } from "../../components/GalleryBrowser";
 import { CLASSIC_RUNS } from "../../lib/allRuns";
 import type { CuratedRun } from "../../lib/curatedManhattanRuns";
 import { DRAW_GALLERY_RUNS } from "../../lib/drawGallery";
 import { kv } from "../../lib/kv";
-import { LikeButton } from "../../components/SocialButtons";
-import { RoutePicture } from "../../components/PcrCard";
 import { runnersGallery } from "../../lib/profiles";
 import { GALLERY, likesOf } from "../../lib/social";
 import { getViewer } from "../../lib/viewer";
 
 /** always read fresh: a route Ralph approves or takes out shows or goes at once */
 export const dynamic = "force-dynamic";
+
+/** the classics, from before we kept dates */
+const OLDEST = Date.parse("2026-08-10");
 
 export default async function GalleryPage() {
   const store = kv();
@@ -32,15 +33,13 @@ export default async function GalleryPage() {
         })
       : null,
   ]);
-  const count = (run: CuratedRun) => likes?.get(run.id)?.length ?? 0;
-  const heart = (run: CuratedRun) => (
-    <LikeButton owner={GALLERY} item={run.id} what={run.title} count={count(run)} on={viewer?.liked.has(`${GALLERY}:${run.id}`) ?? false} signedIn={Boolean(viewer)} own={Boolean(viewer?.slug && run.by?.slug === viewer.slug)} />
-  );
-  const made = DRAW_GALLERY_RUNS.filter((run) => !run.brand);
-  const top = [...made, ...runners, ...CLASSIC_RUNS]
-    .filter((run) => count(run) > 0)
-    .sort((a, b) => count(b) - count(a))
-    .slice(0, 3);
+  const runs: GalleryRun[] = [...DRAW_GALLERY_RUNS.filter((run) => !run.brand), ...runners, ...CLASSIC_RUNS].map((run) => ({
+    ...run,
+    added: run.added ?? OLDEST,
+    likes: likes?.get(run.id)?.length ?? 0,
+    liked: viewer?.liked.has(`${GALLERY}:${run.id}`) ?? false,
+    own: Boolean(viewer?.slug && run.by?.slug === viewer.slug),
+  }));
   return (
     <>
       <MarketingNav />
@@ -59,72 +58,14 @@ export default async function GalleryPage() {
             </Link>
           </p>
 
-          <h2 className="mt-8 font-pace-heading text-xl uppercase tracking-wide text-pace-blue">Most liked</h2>
-          {top.length ? (
-            <ol className="mt-4 grid grid-cols-3 gap-3 sm:max-w-xl">
-              {top.map((run, i) => (
-                <li key={run.id} className="overflow-hidden rounded-xl border border-pace-line bg-pace-white">
-                  {/* a plain link: the route's own card further down opens on it */}
-                  <a href={`/gallery#${run.id}`} className="block hover:text-pace-blue">
-                    <span className="relative block aspect-square">
-                      <RoutePicture run={{ routeId: run.id, line: run.by ? run.coords : undefined }} />
-                    </span>
-                    <span className="block border-t border-pace-line p-2 text-xs">
-                      <strong className="block break-words">
-                        {i + 1}. {run.title}
-                      </strong>
-                      <span className="text-red-600">♥</span> {count(run)}
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="mt-2 text-sm text-pace-muted">No likes yet. Tap a heart and your favorite goes here.</p>
-          )}
+          <GalleryBrowser runs={runs} signedIn={Boolean(viewer)} />
 
-          <h2 className="mt-10 font-pace-heading text-xl uppercase tracking-wide text-pace-blue">
-            Made here
-          </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-pace-muted">
-            Every one of these started as a picture.
-          </p>
-          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {made.map((run) => (
-              <CuratedRunCard key={run.id} run={run} like={heart(run)} />
-            ))}
-          </div>
-
-          <h2 id="runners" className="mt-12 scroll-mt-6 font-pace-heading text-xl uppercase tracking-wide text-pace-blue">
-            From runners
-          </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-pace-muted">
-            {runners.length ? "Made by people like you." : "This spot is open. Be the first!"}{" "}
+          <p id="runners" className="mt-10 scroll-mt-28 text-sm text-pace-muted">
+            Made one yourself?{" "}
             <Link href="/profile#my-routes" className="font-semibold text-pace-blue underline underline-offset-2">
               Submit yours
             </Link>
           </p>
-          {runners.length ? (
-            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {runners.map((run) => (
-                <CuratedRunCard key={run.id} run={run} like={heart(run)} />
-              ))}
-            </div>
-          ) : null}
-
-          <h2 className="mt-12 font-pace-heading text-xl uppercase tracking-wide text-pace-blue">
-            Classics
-          </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-pace-muted">
-            The ones we keep coming back to.
-          </p>
-
-          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {CLASSIC_RUNS.map((run) => (
-              <CuratedRunCard key={run.id} run={run} like={heart(run)} />
-            ))}
-          </div>
-
           <p className="mt-3 text-[10px] tracking-wide text-pace-muted">
             Map imagery © OpenStreetMap contributors · © CARTO · © Esri
           </p>
