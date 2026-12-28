@@ -63,6 +63,8 @@ type Status = {
   /** what the worker read the picture as, e.g. "a cat seen in profile" */
   subject?: string | null;
   routes: Route[];
+  /** wording on the picture that is not in the drawing */
+  left?: string | null;
   /** what could not be offered, e.g. no version under 25 km */
   note?: string | null;
   /** set on jobs since Dec 11: the star is simply the best match, whatever its length */
@@ -401,6 +403,8 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
           mode: sketch?.state === "ready" ? "lineart" : undefined,
           // the name read off the picture: the short version is lettered with it or its initials
           words: (sketch?.state === "ready" && sketch.words) || undefined,
+          // only for a picture: someone running their words was told already which letters fit
+          left: (sketch?.state === "ready" && !sketch.words && sketch.left) || undefined,
           email: (mail && email.trim()) || undefined,
         }),
       });
@@ -495,6 +499,14 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
               {resultsIntro(routes, Boolean(status.goal))}
               {status.note ? ` ${withMiles(status.note)}` : ""}
             </p>
+            {status.left ? (
+              <p className="mt-3 max-w-2xl rounded-lg border border-pace-line bg-pace-white px-3 py-2 text-sm leading-relaxed text-pace-ink">
+                <span className="font-semibold">Left out: &quot;{status.left}&quot;.</span>{" "}Pictures come out better without words.{" "}
+                <a href="/draw" className="font-semibold text-pace-blue underline underline-offset-2">
+                  Run the words on their own
+                </a>
+              </p>
+            ) : null}
             {routes.length > 1 ? (
               <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Sort the versions">
                 <span className="font-bebas text-xs tracking-[0.14em] text-pace-muted">Sort by</span>

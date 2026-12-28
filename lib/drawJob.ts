@@ -81,7 +81,7 @@ export type DrawJob = {
    * runner could ask for a distance. Absent on older jobs.
    */
   goal?: DrawGoal;
-  /** sketch jobs: wording read off the upload that the drawing leaves out (small print, a name past one row) */
+  /** wording read off the upload that the drawing leaves out (small print, a name past one row); from the sketch job, handed on to its route job */
   left?: string | null;
   /** a line for the page about what could not be offered, e.g. no version under 25 km */
   note?: string | null;
