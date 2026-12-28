@@ -9,6 +9,7 @@ import { formatDistance } from "../lib/runnerProfile";
 import { editedPoints } from "../lib/editedRoutes";
 import { routeFile } from "../lib/routeFile";
 import { MyBadges } from "./Badges";
+import RouteMap from "./RouteMap";
 import PcrCard, { Avatar } from "./PcrCard";
 import SendRoute from "./SendRoute";
 import SharePcr from "./SharePcr";
@@ -18,6 +19,10 @@ type Me = {
   mail?: boolean;
   user: { name: string; email?: string; city?: string; photo: string | null; slug?: string; shown: boolean; first50?: boolean; passkeys: number } | null;
   runs: SavedRun[];
+  /** where each own route stands with the Gallery */
+  sent?: Record<string, "waiting" | "yes" | "no">;
+  /** other runners' routes from the Gallery, to add a run of */
+  runners?: { id: string; title: string; km: number }[];
   /** routes from their own drawings */
   routes: OwnRoute[];
   /** friends they set up who have not opened their link yet */
@@ -73,6 +78,8 @@ function PrivateLink({ link, forWhom }: { link: string; forWhom: string }) {
   );
 }
 
+const GALLERY_WORDS = { waiting: "Waiting for our yes", yes: "In the Gallery", no: "Not picked for the Gallery. Still yours to run." };
+
 const fileOf = (r: OwnRoute, kind: "gpx" | "tcx") => routeFile(r.points, r.title, r.km, kind);
 
 export default function ProfilePanel({ routes }: { routes: { id: string; title: string; km: number }[] }) {
@@ -125,6 +132,12 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
   }, [load]);
+
+  // the page fills in after it opens, so the link from the Gallery finds its place then
+  const signedIn = Boolean(me?.user);
+  useEffect(() => {
+    if (signedIn && window.location.hash === "#my-routes") document.getElementById("my-routes")?.scrollIntoView();
+  }, [signedIn]);
 
   async function act(work: () => Promise<string | null>, words: (e: unknown) => string = (e) => (e instanceof Error ? e.message : LOST)) {
     setBusy(true);
@@ -316,7 +329,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
       </>
     );
 
-  const { user, runs, routes: mine, friends } = me;
+  const { user, runs, routes: mine, friends, sent = {}, runners = [] } = me;
   const rewards = runs.filter((r) => r.reward).length;
   const meters = runs.reduce((sum, r) => sum + r.runM, 0);
   const stats = [
@@ -390,7 +403,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
               setSaving(null);
               setSaveTitle("");
               window.history.replaceState(null, "", window.location.pathname);
-              return "Saved. It's under Routes to run.";
+              return "Saved. It's under My routes, where you can also submit it to the Gallery.";
             })}
           >
             <label htmlFor="save-title" className="block text-xs font-semibold">
@@ -410,7 +423,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
       ) : null}
 
       <Box title="My badges">
-        <MyBadges runs={runs} first50={user.first50} />
+        <MyBadges runs={runs} art={Object.values(sent).filter((s) => s === "yes").length} first50={user.first50} />
       </Box>
 
       <Box title="My PCRs">
@@ -466,7 +479,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
         {user.shown ? (
           <>
             <p className="mt-2 text-sm">
-              <strong>You&apos;re public.</strong>{" "}Anyone can see your picture, name, city and PCRs (dates and distances)
+              <strong>You&apos;re public.</strong>{" "}Anyone can see your picture, name, city, PCRs (dates and distances) and the routes you made
               {runs.length ? ", here and on Community" : ". You show up on Community after your first PCR"}. Your email and codes stay private.
             </p>
             <p className="mt-2 break-all text-sm">
@@ -478,7 +491,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
         ) : (
           <p className="mt-2 text-sm">
             <strong>Only you can see these.</strong>{" "}Go public to get a page to share, also listed on Community. It shows your picture, name,
-            city and PCRs (dates and distances). Never your email or codes.
+            city, PCRs (dates and distances) and the routes you made. Never your email or codes.
           </p>
         )}
         <div className="mt-3 flex flex-wrap gap-3">
@@ -504,20 +517,74 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
         </div>
       </Box>
 
+      <div id="my-routes" className="scroll-mt-6" />
       {mine.length ? (
-        <Box title="Routes to run">
-          <p className="mt-2 text-sm">Your drawings. Run one, then add it below.</p>
+        <Box title="My routes">
+          <p className="mt-2 text-sm">
+            Routes you made. Run one, or submit it to the Gallery for everyone to run. We check each one first, and your name goes with it.
+          </p>
           <ul className="mt-3 divide-y divide-pace-line">
             {mine.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
-                <span>
-                  <strong className="block break-words">{r.title}</strong>
-                  <span className="text-pace-muted">{formatDistance(r.km, "km")}</span>
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-4 text-sm">
+                <span className="flex min-w-0 items-center gap-3">
+                  <span className={`block h-24 w-24 shrink-0 overflow-hidden rounded-lg border border-pace-line ${user.shown && r.hidden ? "opacity-40" : ""}`}>
+                    <RouteMap line={r.points} />
+                  </span>
+                  <span className="min-w-0">
+                    <strong className="block break-words">{r.title}</strong>
+                    <span className="block text-pace-muted">{formatDistance(r.km, "km")}</span>
+                    {sent[r.id] ? <span className="mt-1 block text-xs font-semibold text-pace-blue">{GALLERY_WORDS[sent[r.id]]}</span> : null}
+                  </span>
                 </span>
                 <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  {sent[r.id] ? null : (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className={ghost}
+                      onClick={() =>
+                        void act(async () => {
+                          await ask({ do: "send-route", id: r.id });
+                          return "Submitted! We look at every route before it goes in.";
+                        })
+                      }
+                    >
+                      Submit to the Gallery
+                    </button>
+                  )}
                   <button type="button" className={ghost} aria-expanded={sending === r.id} onClick={() => setSending(sending === r.id ? null : r.id)}>
                     Send to my watch or app
                   </button>
+                  {sent[r.id] === "waiting" || sent[r.id] === "yes" ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className="underline underline-offset-2"
+                      onClick={() =>
+                        void act(async () => {
+                          await ask({ do: "unsend-route", id: r.id });
+                          return sent[r.id] === "yes" ? "It's out of the Gallery." : "Taken back.";
+                        })
+                      }
+                    >
+                      {sent[r.id] === "yes" ? "Take out of the Gallery" : "Take it back"}
+                    </button>
+                  ) : null}
+                  {user.shown ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className="underline underline-offset-2"
+                      onClick={() =>
+                        void act(async () => {
+                          await ask({ do: "hide-route", id: r.id, hidden: !r.hidden });
+                          return null;
+                        })
+                      }
+                    >
+                      {r.hidden ? "Hidden. Show it" : "Hide from my public page"}
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     disabled={busy}
@@ -542,7 +609,17 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
             ))}
           </ul>
         </Box>
-      ) : null}
+      ) : (
+        <Box title="My routes">
+          <p className="mt-2 text-sm">
+            None yet.{" "}
+            <Link href="/create" className="text-pace-blue underline underline-offset-2">
+              Make one
+            </Link>{" "}
+            and save it here. Then you can run it or submit it to the Gallery.
+          </p>
+        </Box>
+      )}
 
       <Box title="Add a PCR">
         <p className="mt-2 text-sm">Ran one? Add it here. Want the reward too? Use the Rewards page instead.</p>
@@ -556,6 +633,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
               {[
                 { label: "My own drawings", list: mine },
                 { label: "Logos and gallery", list: routes },
+                { label: "From runners", list: runners },
               ].map(({ label, list }) =>
                 list.length ? (
                   <optgroup key={label} label={label}>

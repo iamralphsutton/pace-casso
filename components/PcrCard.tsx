@@ -2,6 +2,7 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 import type { PublicRun } from "../lib/profiles";
 import { kmAndMiles } from "../lib/runMessages";
+import RouteMap from "./RouteMap";
 
 /** the person's picture, or the first letter of their name */
 export function Avatar({ photo, name, className }: { photo: string | null | undefined; name: string; className: string }) {
@@ -19,36 +20,13 @@ export function Avatar({ photo, name, className }: { photo: string | null | unde
   );
 }
 
-function RouteShape({ line }: { line: [number, number][] }) {
-  const k = Math.cos((line[0][0] * Math.PI) / 180);
-  const xy = line.map(([lat, lng]) => [lng * k, -lat]);
-  const xs = xy.map((p) => p[0]);
-  const ys = xy.map((p) => p[1]);
-  const [x0, y0] = [Math.min(...xs), Math.min(...ys)];
-  const size = Math.max(Math.max(...xs) - x0, Math.max(...ys) - y0) || 1;
-  const s = 84 / size;
-  const [px, py] = [(100 - (Math.max(...xs) - x0) * s) / 2, (100 - (Math.max(...ys) - y0) * s) / 2];
-  return (
-    <svg viewBox="0 0 100 100" className="h-full w-full" aria-hidden>
-      <polyline
-        points={xy.map(([x, y]) => `${((x - x0) * s + px).toFixed(1)},${((y - y0) * s + py).toFixed(1)}`).join(" ")}
-        fill="none"
-        stroke="#e4002b"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
 /** the routes are all in New York, so the day is New York's */
 const day = (at: number) => new Date(at).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "America/New_York" });
 
-/** the route on its map, or just its shape for someone's own drawing */
+/** the route on its map: a picture we made, or one put together here for a runner's drawing */
 export function RoutePicture({ run }: { run: PublicRun }) {
   return run.line ? (
-    <RouteShape line={run.line} />
+    <RouteMap line={run.line} />
   ) : (
     <Image src={`/curated/${run.routeId}.png`} alt="" fill sizes="(min-width: 640px) 240px, 50vw" className="object-cover" />
   );

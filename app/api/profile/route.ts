@@ -5,6 +5,7 @@ import { sessionCookie, sessionToken, tooMany } from "../../../lib/profileReques
 import { cleanEmail, cleanPoints } from "../../../lib/rewards";
 import { loadDrawJob } from "../../../lib/drawJob";
 import { cleanLine, sameDrawing } from "../../../lib/routeEdit";
+import { sendToGallery, takeBack } from "../../../lib/galleryStore";
 import {
   addFriend,
   addRun,
@@ -14,6 +15,7 @@ import {
   deleteUser,
   endSession,
   friendArrived,
+  galleryStatus,
   getPhoto,
   isFirst50,
   linksForEmail,
@@ -25,10 +27,12 @@ import {
   noteEmail,
   removeOwnRoute,
   renewSession,
+  runnersGallery,
   saveOwnRoute,
   saveUser,
   sessionUser,
   setPhoto,
+  setRouteHidden,
   setRunHidden,
   setShown,
   signOutEverywhere,
@@ -62,18 +66,22 @@ export async function GET(req: Request) {
     const token = sessionToken(req);
     const user = await sessionUser(store, token);
     if (!user || !token) return json({ mail: mailOn(), user: null, runs: [], routes: [], friends: [] });
-    const [photo, runs, routes, friends, first50] = await Promise.all([
+    const [photo, runs, routes, friends, first50, gallery] = await Promise.all([
       user.hasPhoto ? getPhoto(store, user.id) : null,
       listRuns(store, user.id),
       listOwnRoutes(store, user.id),
       waitingFriends(store, user),
       user.shown && user.slug ? isFirst50(store, user.slug) : false,
+      runnersGallery(store, 60, user.id),
       renewSession(store, user, token),
       // profiles from before Dec 26 are not in the list of addresses yet
       noteEmail(store, user.id, user.email, user.email),
     ]);
     const { name, email, city, slug, shown } = user;
-    return json({ mail: mailOn(), user: { name, email, city, photo, slug, shown: Boolean(shown), first50, passkeys: user.passkeys.length }, runs, routes, friends }, 200, sessionCookie(token));
+    const sent = await galleryStatus(store, user.id, routes);
+    // to pick from when adding a run
+    const runners = gallery.map((r) => ({ id: r.id, title: `${r.title} by ${r.by?.name}`, km: r.distanceKm }));
+    return json({ mail: mailOn(), user: { name, email, city, photo, slug, shown: Boolean(shown), first50, passkeys: user.passkeys.length }, runs, routes, sent, runners, friends }, 200, sessionCookie(token));
   } catch (e) {
     console.error("profile read failed", e);
     return no(OOPS, 500);
@@ -170,6 +178,19 @@ export async function POST(req: Request) {
         if (body.points !== undefined && !(edited && sameDrawing(route.points, edited))) return no("We could not read your changes to this route. Open the drawing and edit it again.", 400);
         return (await saveOwnRoute(store, user, `${body.job}-${body.index}`, title, edited ?? route.points)) === "saved" ? json({ ok: true }) : no("You have 50 saved routes. Remove one first.", 400);
       }
+      case "hide-route":
+        return typeof body.id === "string" && (await setRouteHidden(store, user, body.id, body.hidden === true)) ? json({ ok: true }) : no("We could not find that route.", 404);
+      case "send-route": {
+        const route = (await listOwnRoutes(store, user.id)).find((r) => r.id === body.id);
+        if (!route) return no("We could not find that route.", 404);
+        const how = await sendToGallery(store, user.id, route);
+        if (how === "full") return no("You have 5 routes waiting. Give us a moment to look at those first.", 400);
+        if (how === "no") return no("We had a look at this one already. Change it and you can send it again.", 400);
+        return json({ ok: true });
+      }
+      case "unsend-route":
+        if (typeof body.id === "string") await takeBack(store, user.id, body.id);
+        return json({ ok: true });
       case "remove-route":
         if (typeof body.id === "string") await removeOwnRoute(store, user, body.id);
         return json({ ok: true });

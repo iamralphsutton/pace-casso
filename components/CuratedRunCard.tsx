@@ -9,6 +9,7 @@ import type { CardReward } from "../lib/rewardCampaigns";
 import { formatDistance } from "../lib/distance";
 import { useEditedRoutes } from "../lib/editedRoutes";
 import { routeFile } from "../lib/routeFile";
+import RouteMap from "./RouteMap";
 import SendRoute from "./SendRoute";
 
 const Step5PreviewMap = dynamic(() => import("./Step5PreviewMap"), {
@@ -87,13 +88,17 @@ export default function CuratedRunCard({ run, reward }: { run: CuratedRun; rewar
         title={`Preview ${run.title} on the map`}
       >
         <div className="relative aspect-square w-full overflow-hidden bg-white">
-          <Image
-            src={`/curated/${run.id}.png`}
-            alt={`${run.title} — the actual route drawn on the New York street map`}
-            fill
-            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-            className="object-cover transition group-hover:scale-[1.03]"
-          />
+          {run.by ? (
+            <RouteMap line={run.coords} label={`${run.title} on the New York street map`} />
+          ) : (
+            <Image
+              src={`/curated/${run.id}.png`}
+              alt={`${run.title} — the actual route drawn on the New York street map`}
+              fill
+              sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+              className="object-cover transition group-hover:scale-[1.03]"
+            />
+          )}
         </div>
         <div className="border-t border-pace-line p-4">
           <h3 className="font-bebas text-lg tracking-[0.08em] text-pace-ink">
@@ -165,6 +170,15 @@ export default function CuratedRunCard({ run, reward }: { run: CuratedRun; rewar
             ) : null}
             <div className="flex flex-wrap items-center justify-between gap-3 overflow-y-auto border-t border-pace-line px-4 py-3">
               <p className="text-xs text-pace-muted">
+                {run.by?.slug ? (
+                  <>
+                    Made by{" "}
+                    <Link href={`/pcr/${run.by.slug}`} className="text-pace-blue underline underline-offset-2">
+                      {run.by.name}
+                    </Link>
+                    .{" "}
+                  </>
+                ) : null}
                 {!reward ? (
                   "Ran it? Add it to your profile."
                 ) : reward.status === "example" ? (

@@ -3,9 +3,22 @@ import MarketingNav from "../../components/MarketingNav";
 import SiteFooter from "../../components/SiteFooter";
 import CuratedRunCard from "../../components/CuratedRunCard";
 import { CLASSIC_RUNS } from "../../lib/allRuns";
+import type { CuratedRun } from "../../lib/curatedManhattanRuns";
 import { DRAW_GALLERY_RUNS } from "../../lib/drawGallery";
+import { kv } from "../../lib/kv";
+import { runnersGallery } from "../../lib/profiles";
 
-export default function GalleryPage() {
+/** always read fresh: a route Ralph approves or takes out shows or goes at once */
+export const dynamic = "force-dynamic";
+
+export default async function GalleryPage() {
+  const store = kv();
+  const runners: CuratedRun[] = store
+    ? await runnersGallery(store).catch((e) => {
+        console.error("runners' routes not read", e);
+        return [];
+      })
+    : [];
   return (
     <>
       <MarketingNav />
@@ -35,6 +48,23 @@ export default function GalleryPage() {
               <CuratedRunCard key={run.id} run={run} />
             ))}
           </div>
+
+          <h2 id="runners" className="mt-12 scroll-mt-6 font-pace-heading text-xl uppercase tracking-wide text-pace-blue">
+            From runners
+          </h2>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-pace-muted">
+            {runners.length ? "Made by people like you." : "This spot is open. Be the first!"}{" "}
+            <Link href="/profile#my-routes" className="font-semibold text-pace-blue underline underline-offset-2">
+              Submit yours
+            </Link>
+          </p>
+          {runners.length ? (
+            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {runners.map((run) => (
+                <CuratedRunCard key={run.id} run={run} />
+              ))}
+            </div>
+          ) : null}
 
           <h2 className="mt-12 font-pace-heading text-xl uppercase tracking-wide text-pace-blue">
             Classics

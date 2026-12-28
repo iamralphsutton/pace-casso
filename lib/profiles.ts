@@ -1,6 +1,8 @@
 import crypto from "node:crypto";
 import type { Kv } from "./kv";
 import { getRun } from "./allRuns";
+import type { CuratedRun } from "./curatedManhattanRuns";
+import { approvedEntry, entriesOf, entryPoints, listEntries, removeAllOf, routePrint, takeBack, type GalleryEntry } from "./galleryStore";
 import { mailbox, runFingerprint } from "./rewards";
 import { checkRun, type RunCheck, type RunPoint } from "./runCheck";
 import { alongMeters, type LatLng } from "./turnCues";
@@ -35,7 +37,7 @@ export type User = {
   shown?: boolean;
 };
 /** a route from someone's own drawing, kept so they can run it and send the run in */
-export type OwnRoute = { id: string; title: string; km: number; points: LatLng[]; added: number };
+export type OwnRoute = { id: string; title: string; km: number; points: LatLng[]; added: number; /** left out of the public page */ hidden?: boolean };
 export type SavedRun = {
   /** where it is kept; names the run when the page asks to hide it */
   key: string;
@@ -47,7 +49,7 @@ export type SavedRun = {
   seconds: number | null;
   /** set when this run earned a reward */
   reward?: { sponsor: string; code: string; practice: boolean };
-  /** the route's shape, for own drawings only (gallery routes have a picture) */
+  /** the route's shape, for runners' drawings only (our own gallery routes have a picture) */
   line?: LatLng[];
   /** left out of the public page */
   hidden?: boolean;
@@ -207,6 +209,7 @@ export async function deleteUser(kv: Kv, user: User): Promise<void> {
     await kv.del(slugKey(user.slug));
     await kv.hdel(COMMUNITY, user.slug);
   }
+  await removeAllOf(kv, user.id);
   for (const f of await waitingFriends(kv, user)) await kv.del(`profile:made-by:${f.id}`);
   for (const k of [runsKey, ownKey, photoKey, friendsKey]) await kv.del(k(user.id));
   await kv.del(userKey(user.id));
@@ -237,11 +240,55 @@ export async function saveOwnRoute(kv: Kv, user: User, source: string, title: st
   const mine = await kv.hall(ownKey(user.id));
   if (!mine[id] && Object.keys(mine).length >= MAX_OWN) return "full";
   const km = Math.round(alongMeters(points)[points.length - 1] / 100) / 10;
-  const route: OwnRoute = { id, title, km, points: points.map(([a, b]) => [+a.toFixed(6), +b.toFixed(6)]), added: Date.now() };
+  const hidden = mine[id] ? (JSON.parse(mine[id]) as OwnRoute).hidden : undefined;
+  const route: OwnRoute = { id, title, km, points: points.map(([a, b]) => [+a.toFixed(6), +b.toFixed(6)]), added: Date.now(), hidden };
   await kv.hset(ownKey(user.id), id, JSON.stringify(route));
   return "saved";
 }
-export const removeOwnRoute = (kv: Kv, user: User, id: string) => kv.hdel(ownKey(user.id), id);
+/** it leaves the Gallery too */
+export async function removeOwnRoute(kv: Kv, user: User, id: string): Promise<void> {
+  await takeBack(kv, user.id, id);
+  await kv.hdel(ownKey(user.id), id);
+}
+export async function setRouteHidden(kv: Kv, user: User, id: string, hidden: boolean): Promise<boolean> {
+  const raw = (await kv.hall(ownKey(user.id)))[id];
+  if (!raw) return false;
+  await kv.hset(ownKey(user.id), id, JSON.stringify({ ...(JSON.parse(raw) as OwnRoute), hidden }));
+  return true;
+}
+
+/** where each of someone's routes stands with the Gallery; a no is forgotten once they change the route */
+export async function galleryStatus(kv: Kv, userId: string, routes: OwnRoute[]): Promise<Record<string, GalleryEntry["status"]>> {
+  const sent = await entriesOf(kv, userId);
+  return Object.fromEntries(
+    routes.flatMap((r) => {
+      const e = sent.find((s) => s.routeId === r.id);
+      return e && (e.status !== "no" || e.print === routePrint(r)) ? [[r.id, e.status]] : [];
+    }),
+  );
+}
+/** the runners' routes Ralph approved, newest first, as Gallery cards; `not`: leave out this person's own */
+export async function runnersGallery(kv: Kv, max = 60, not?: string): Promise<CuratedRun[]> {
+  const yes = (await listEntries(kv)).filter((e) => e.status === "yes" && e.userId !== not).slice(0, max);
+  const all = await Promise.all(
+    yes.map(async (e): Promise<CuratedRun | null> => {
+      const [coords, user] = await Promise.all([entryPoints(kv, e.id), getUser(kv, e.userId)]);
+      if (!coords || !user) return null;
+      return {
+        id: e.id,
+        title: e.title,
+        icon: "",
+        area: "New York",
+        blurb: `Made by ${user.name}.`,
+        distanceKm: e.km,
+        coords,
+        fromDraw: true,
+        by: { name: user.name, slug: user.shown ? user.slug : undefined },
+      };
+    }),
+  );
+  return all.filter((r) => r !== null);
+}
 
 /** puts the PCRs on a public page, or takes the page down */
 export async function setShown(kv: Kv, user: User, shown: boolean): Promise<User> {
@@ -266,7 +313,9 @@ export async function setRunHidden(kv: Kv, user: User, key: string, hidden: bool
 
 /** what a stranger may see: never the email, a reward code or the recording */
 export type PublicRun = Pick<SavedRun, "routeId" | "title" | "at" | "runM" | "line"> & { sponsor?: string };
-export type PublicProfile = { slug: string; name: string; city?: string; photo: string | null; runs: PublicRun[]; /** one of the first 50 public pages */ first50?: boolean };
+/** a route they made; `galleryId` once it is in the Gallery */
+export type PublicRoute = { title: string; km: number; line: LatLng[]; galleryId?: string };
+export type PublicProfile = { slug: string; name: string; city?: string; photo: string | null; runs: PublicRun[]; /** the routes they made, in the Gallery or not */ routes?: PublicRoute[]; /** how many of theirs are in the Gallery */ art?: number; /** one of the first 50 public pages */ first50?: boolean };
 
 /** is this one of the first 50 public pages, by when they went public? */
 export async function isFirst50(kv: Kv, slug: string): Promise<boolean> {
@@ -282,8 +331,13 @@ export async function publicProfile(kv: Kv, slug: string): Promise<PublicProfile
   const runs = (await listRuns(kv, user.id))
     .filter((r) => !r.hidden)
     .map(({ routeId, title, at, runM, line, reward }) => ({ routeId, title, at, runM, line, sponsor: reward?.sponsor }));
-  const [photo, first50] = await Promise.all([user.hasPhoto ? getPhoto(kv, user.id) : null, isFirst50(kv, slug)]);
-  return { slug, name: user.name, city: user.city, photo, runs, first50 };
+  const [photo, first50, own, sent] = await Promise.all([user.hasPhoto ? getPhoto(kv, user.id) : null, isFirst50(kv, slug), listOwnRoutes(kv, user.id), entriesOf(kv, user.id)]);
+  const live = sent.filter((e) => e.status === "yes");
+  // Ralph, Dec 28: their routes live on their own page "approved by me or not"
+  const routes = own
+    .filter((r) => !r.hidden)
+    .map((r) => ({ title: r.title, km: r.km, line: thin(r.points, CARD_POINTS), galleryId: live.find((e) => e.routeId === r.id)?.id }));
+  return { slug, name: user.name, city: user.city, photo, runs, routes, art: live.length, first50 };
 }
 /** the newest public pages that have at least one run on them */
 export async function communityProfiles(kv: Kv, max = 24): Promise<PublicProfile[]> {
@@ -297,13 +351,17 @@ export async function communityProfiles(kv: Kv, max = 24): Promise<PublicProfile
 export type AddRunResult = { status: "failed" | "run-used" | "full" | "saved" | "already"; check: RunCheck };
 
 /**
- * Checks a run against a gallery route, or one of the person's own drawings,
+ * Checks a run against a gallery route (ours or a runner's), or one of the person's own drawings,
  * and keeps it. One person per run: a
  * friend's file does not count, and neither does the same file twice.
  */
 export async function addRun(kv: Kv, user: User, routeId: string, run: RunPoint[], reward?: SavedRun["reward"], now = Date.now()): Promise<AddRunResult | null> {
+  const sent = routeId.startsWith("art-") ? await approvedEntry(kv, routeId) : null;
+  // their own route, picked from the Gallery: the same route, so the same run cannot count twice
+  if (sent?.userId === user.id) routeId = sent.routeId;
+  const shared = sent && sent.userId !== user.id ? await entryPoints(kv, sent.id) : null;
   const own = routeId.startsWith("own-") ? (await listOwnRoutes(kv, user.id)).find((r) => r.id === routeId) : undefined;
-  const route = own ?? getRun(routeId);
+  const route = own ?? (sent && shared ? { title: sent.title, points: shared } : getRun(routeId));
   if (!route) return null;
   const points = "points" in route ? route.points : route.coords;
   const check = checkRun({ points }, run, now);
@@ -327,7 +385,7 @@ export async function addRun(kv: Kv, user: User, routeId: string, run: RunPoint[
     runM: Math.round(check.runM),
     seconds: check.seconds,
     reward: reward ?? before?.reward,
-    line: own ? thin(points, CARD_POINTS) : undefined,
+    line: own || shared ? thin(points, CARD_POINTS) : undefined,
     hidden: before?.hidden,
   };
   await kv.hset(runsKey(user.id), field, JSON.stringify(saved));

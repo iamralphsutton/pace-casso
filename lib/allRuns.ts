@@ -11,6 +11,8 @@ export const ALL_RUNS: CuratedRun[] = [...DRAW_GALLERY_RUNS, ...CLASSIC_RUNS];
 
 /** where a route opens on its own map, ready to send to a watch; null for someone's own drawing */
 export function runLink(id: string): string | null {
+  // a runner's route in the Gallery
+  if (id.startsWith("art-")) return `/gallery#${id}`;
   const run = getRun(id);
   return run ? `${run.brand ? "/rewards" : "/gallery"}#${id}` : null;
 }

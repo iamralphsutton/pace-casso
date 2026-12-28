@@ -69,7 +69,7 @@ export default async function CommunityPage() {
                         </span>
                         <span className="mt-2 flex items-center gap-1.5">
                           {p.first50 ? <First50Seal className="h-14" /> : null}
-                          {topBadges(p.runs).map((b) => (
+                          {topBadges(p.runs, p.art).map((b) => (
                             <BadgeSeal key={b.name} badge={b} className="h-14" />
                           ))}
                         </span>

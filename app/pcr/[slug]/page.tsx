@@ -9,6 +9,7 @@ import PcrCard, { Avatar } from "../../../components/PcrCard";
 import { runLink } from "../../../lib/allRuns";
 import { demoRunner } from "../../../lib/demoRunners";
 import { kv } from "../../../lib/kv";
+import RouteMap from "../../../components/RouteMap";
 import { publicProfile } from "../../../lib/profiles";
 import { kmAndMiles } from "../../../lib/runMessages";
 
@@ -54,7 +55,7 @@ export default async function PcrGalleryPage({ params }: Props) {
               </p>
             </div>
           </div>
-          <BadgeRow runs={p.runs} first50={p.first50} />
+          <BadgeRow runs={p.runs} art={p.art} first50={p.first50} />
           <p className="mt-4 text-xs text-pace-muted">PCR = a PaceCasso route they actually ran.</p>
           {p.runs.length ? (
             <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -65,6 +66,33 @@ export default async function PcrGalleryPage({ params }: Props) {
           ) : (
             <p className="mt-6 text-sm">No PCRs here yet.</p>
           )}
+          {p.routes?.length ? (
+            <section>
+              <h2 className="mt-10 font-pace-heading text-xl uppercase tracking-wide">Routes they made</h2>
+              <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {p.routes.map((r, i) => (
+                  <li key={i} className="flex flex-col overflow-hidden rounded-xl border border-pace-line bg-pace-white">
+                    <div className="aspect-square w-full">
+                      <RouteMap line={r.line} label={`${r.title} on the map`} />
+                    </div>
+                    <div className="flex flex-1 flex-col border-t border-pace-line p-3 text-sm">
+                      <strong className="break-words">{r.title}</strong>
+                      <span className="text-xs text-pace-muted">{kmAndMiles(r.km * 1000)}</span>
+                      {r.galleryId ? (
+                        <>
+                          <span className="mt-1 text-xs font-semibold text-pace-blue">In the Gallery</span>
+                          <a href={`/gallery#${r.galleryId}`} className="mt-auto inline-flex min-h-11 items-center font-semibold text-pace-blue">
+                            Run this one →
+                          </a>
+                        </>
+                      ) : null}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          <p className="mt-3 text-[10px] tracking-wide text-pace-muted">Map imagery © OpenStreetMap contributors · © CARTO · © Esri</p>
           <div className="mt-12 flex flex-col items-center gap-4 border-t border-pace-line pt-8 text-center">
             <p className="text-sm text-pace-muted">Your turn?</p>
             <Link href="/gallery" className="pace-btn-primary px-8">

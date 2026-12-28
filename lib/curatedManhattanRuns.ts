@@ -25,6 +25,8 @@ export type CuratedRun = {
   fromDraw?: boolean;
   /** the company whose logo it is; shown on /rewards instead of the gallery */
   brand?: string;
+  /** a runner's route Ralph let in (lib/galleryStore.ts); `slug`: their public page */
+  by?: { name: string; slug?: string };
 };
 
 export const CURATED_MANHATTAN_RUNS: CuratedRun[] = [

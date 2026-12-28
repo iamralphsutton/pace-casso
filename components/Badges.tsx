@@ -70,8 +70,8 @@ export function BadgeSeal({ badge, off, className = "h-12" }: { badge: Badge; of
 type Ran = { routeId: string }[];
 
 /** the badges on a public page: only what they have */
-export function BadgeRow({ runs, first50 }: { runs: Ran; first50?: boolean }) {
-  const got = earnedBadges(runs);
+export function BadgeRow({ runs, art, first50 }: { runs: Ran; art?: number; first50?: boolean }) {
+  const got = earnedBadges(runs, art);
   if (!got.length && !first50) return null;
   return (
     <ul aria-label="Badges" className="mt-5 flex flex-wrap gap-x-4 gap-y-3">
@@ -92,9 +92,9 @@ function Item({ name, seal, off }: { name: string; seal: React.ReactNode; off?: 
 }
 
 /** all of them on your own profile, the ones to go for in grey */
-export function MyBadges({ runs, first50 }: { runs: Ran; first50?: boolean }) {
-  const got = new Set(earnedBadges(runs).map((b) => b.name));
-  const next = nextBadges(runs);
+export function MyBadges({ runs, art, first50 }: { runs: Ran; art?: number; first50?: boolean }) {
+  const got = new Set(earnedBadges(runs, art).map((b) => b.name));
+  const next = nextBadges(runs, art);
   return (
     <>
       <p className="mt-1 text-sm">
@@ -105,7 +105,7 @@ export function MyBadges({ runs, first50 }: { runs: Ran; first50?: boolean }) {
                 ? "Run your first route to start."
                 : `${more} more to ${badge.name}.`
               : badge.at === 1
-                ? "Run a route you made for New art."
+                ? "Get a route in the Gallery for New art."
                 : `${more} more to ${badge.name}.`,
           )
           .join(" ") || "You have them all. Wow."}
