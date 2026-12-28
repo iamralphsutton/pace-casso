@@ -1,9 +1,13 @@
 import Link from "next/link";
 import BrandLogo from "./BrandLogo";
 import InstallAppButton from "./InstallAppButton";
+import { FACEBOOK, INSTAGRAM } from "../lib/siteConfig";
 
 const CTA_CLASS =
   "pace-btn-primary order-2 shrink-0 rounded px-4 py-2 text-sm font-bold uppercase tracking-wide sm:px-6 sm:text-base lg:order-3";
+
+const ICON_CLASS =
+  "inline-flex h-10 w-8 shrink-0 items-center justify-center rounded-full text-pace-ink transition hover:text-pace-yellow";
 
 /**
  * Same structure as `public/landing.html` nav: logo, centered links, yellow CTA.
@@ -51,10 +55,10 @@ export default function MarketingNav({ cta }: { cta?: { href: string; label: str
             Rewards
           </Link>
           <Link
-            href="/gallery"
+            href="/community"
             className="pace-nav-link font-bebas text-[0.92rem] tracking-[0.08em] text-pace-ink transition hover:text-pace-yellow sm:text-[1.05rem] sm:tracking-[0.12em]"
           >
-            Gallery
+            Community
           </Link>
           <Link
             href="/how"
@@ -63,10 +67,10 @@ export default function MarketingNav({ cta }: { cta?: { href: string; label: str
             How It Works
           </Link>
           <Link
-            href="/community"
+            href="/gallery"
             className="pace-nav-link font-bebas text-[0.92rem] tracking-[0.08em] text-pace-ink transition hover:text-pace-yellow sm:text-[1.05rem] sm:tracking-[0.12em]"
           >
-            Community
+            Gallery
           </Link>
           <Link
             href="/help"
@@ -76,14 +80,17 @@ export default function MarketingNav({ cta }: { cta?: { href: string; label: str
           </Link>
           <InstallAppButton className="max-sm:hidden! pace-nav-link font-bebas text-[0.92rem] tracking-[0.08em] text-pace-blue transition hover:text-pace-yellow sm:text-[1.05rem] sm:tracking-[0.12em]" />
         </nav>
-        <Link
-          href="/profile"
-          aria-label="My profile"
-          title="My profile"
-          className="order-2 ml-auto inline-flex h-10 w-8 shrink-0 items-center justify-center rounded-full text-pace-ink transition hover:text-pace-yellow sm:w-10 lg:ml-0"
-        >
+        <div className="order-2 ml-auto flex shrink-0 items-center sm:gap-1 lg:ml-0">
+        <a href={INSTAGRAM} target="_blank" rel="noopener noreferrer" aria-label="PaceCasso on Instagram" title="Instagram" className={ICON_CLASS}>
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor" stroke="none" /></svg>
+        </a>
+        <a href={FACEBOOK} target="_blank" rel="noopener noreferrer" aria-label="PaceCasso on Facebook" title="Facebook" className={ICON_CLASS}>
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden><path d="M13.5 22v-8h2.8l.5-3.4h-3.3V8.5c0-1 .4-1.7 1.8-1.7h1.6V3.7c-.3 0-1.3-.1-2.4-.1-2.6 0-4.3 1.5-4.3 4.4v2.6H7.3V14h2.9v8z" /></svg>
+        </a>
+        <Link href="/profile" aria-label="My profile" title="My profile" className={ICON_CLASS}>
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></svg>
         </Link>
+        </div>
         {cta ? (
           // a plain link: the full page load also clears a half-made upload on the same page
           <a href={cta.href} className={CTA_CLASS}>

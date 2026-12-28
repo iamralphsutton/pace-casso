@@ -35,10 +35,30 @@ export default function PrivacyPage() {
             </p>
           ) : null}
           <p className="mt-4 text-sm leading-relaxed text-pace-muted">
+            <strong className="text-pace-ink">Sponsor requests.</strong>{" "}Send us your logo and we keep what you typed and the logo itself, so we can get back to you. Only we see it. Changed your mind? Email us and it&apos;s gone.
+          </p>
+          <p className="mt-4 text-sm leading-relaxed text-pace-muted">
             <strong className="text-pace-ink">What others can see.</strong>{" "}Nothing, unless you go public. Then: your name, picture, city, the routes you ran with dates and distances, and the routes you made. Never your email, codes or times. Hide a run or a route, or go private again, any time. A route you submit to the Gallery shows there with your name once we say yes, even if your page is private. Take it out whenever you like.
           </p>
           <p className="mt-4 text-sm leading-relaxed text-pace-muted">
             Hit Delete my profile and your profile, runs, routes and codes are gone. Only the scrambled fingerprints stay, so a run can&apos;t be used twice. Pictures you uploaded to draw are separate: email us and we&apos;ll remove them.
+          </p>
+
+          <h2 id="disclaimer" className="mt-12 scroll-mt-28 border-t border-pace-line pt-8 font-pace-heading text-2xl uppercase tracking-wide text-pace-blue">
+            Disclaimer
+          </h2>
+          <p className="mt-4 text-sm font-semibold leading-relaxed">You run at your own risk.</p>
+          <p className="mt-3 text-sm leading-relaxed text-pace-muted">
+            Our routes are drawings on a map, made by a computer. Nobody has checked them for traffic, construction, closed streets, lighting or safety. Look at the whole route before you go.
+          </p>
+          <p className="mt-3 text-sm leading-relaxed text-pace-muted">
+            Watch the road, not your screen. Obey traffic lights, signs and the law. If a street looks wrong, skip it. No drawing is worth getting hurt for.
+          </p>
+          <p className="mt-3 text-sm leading-relaxed text-pace-muted">
+            Only run as far as you&apos;re fit for. Not sure? Ask a doctor first.
+          </p>
+          <p className="mt-3 text-sm leading-relaxed text-pace-muted">
+            By using a PaceCasso route you accept these risks. As far as the law allows, PaceCasso, the people behind it and its sponsors aren&apos;t liable for any injury, loss or damage that comes from using the site or running a route.
           </p>
         </div>
       </main>

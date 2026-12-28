@@ -8,6 +8,7 @@ const PAGES = [
   ["/sponsors", "Sponsors"],
   ["/help", "Help"],
   ["/privacy", "Privacy"],
+  ["/privacy#disclaimer", "Disclaimer"],
   ["/contact", "Contact"],
 ] as const;
 const link = "pace-tap font-bebas tracking-[0.14em] text-pace-ink transition hover:text-pace-yellow";
@@ -22,7 +23,8 @@ export default function SiteFooter() {
             {label}
           </Link>
         ))}
-        {SOCIAL_LINKS.map((l) => (
+        {/* Instagram and Facebook are icons in the header (Ralph, Dec 28) */}
+        {SOCIAL_LINKS.filter((l) => l.label === "TikTok").map((l) => (
           <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" className={link}>
             {l.label}
           </a>
