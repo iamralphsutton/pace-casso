@@ -49,15 +49,26 @@ function RouteShape({ line }: { line: [number, number][] }) {
 /** the routes are all in New York, so the day is New York's */
 const day = (at: number) => new Date(at).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "America/New_York" });
 
-/** one PCR (PaceCasso route someone ran); used on the profile and on public pages */
-export default function PcrCard({ run, extra, dim, children }: { run: PublicRun; extra?: string; dim?: boolean; children?: ReactNode }) {
+/** the route on its map, or just its shape for someone's own drawing */
+export function RoutePicture({ run }: { run: PublicRun }) {
+  return run.line ? (
+    <RouteShape line={run.line} />
+  ) : (
+    <Image src={`/curated/${run.routeId}.png`} alt="" fill sizes="(min-width: 640px) 240px, 50vw" className="object-cover" />
+  );
+}
+
+/** one PCR (PaceCasso route someone ran); used on the profile and on public pages. `href`: where others can run it too */
+export default function PcrCard({ run, href, extra, dim, children }: { run: PublicRun; href?: string | null; extra?: string; dim?: boolean; children?: ReactNode }) {
   return (
     <li className="flex flex-col overflow-hidden rounded-xl border border-pace-line bg-pace-white">
       <div className={`relative aspect-square w-full ${dim ? "opacity-40" : ""}`}>
-        {run.line ? (
-          <RouteShape line={run.line} />
+        {href ? (
+          <a href={href} aria-label={`Run ${run.title}`} className="absolute inset-0">
+            <RoutePicture run={run} />
+          </a>
         ) : (
-          <Image src={`/curated/${run.routeId}.png`} alt="" fill sizes="(min-width: 640px) 240px, 50vw" className="object-cover" />
+          <RoutePicture run={run} />
         )}
       </div>
       <div className="flex flex-1 flex-col border-t border-pace-line p-3 text-sm">
@@ -68,6 +79,11 @@ export default function PcrCard({ run, extra, dim, children }: { run: PublicRun;
           {extra ? ` · ${extra}` : ""}
         </span>
         {run.sponsor ? <span className="mt-1 text-xs font-semibold text-pace-blue">{run.sponsor} reward earned</span> : null}
+        {href ? (
+          <a href={href} className="mt-auto inline-flex min-h-11 items-center font-semibold text-pace-blue">
+            Run this one →
+          </a>
+        ) : null}
         {children}
       </div>
     </li>

@@ -9,4 +9,10 @@ export const CLASSIC_RUNS: CuratedRun[] = [
 ];
 export const ALL_RUNS: CuratedRun[] = [...DRAW_GALLERY_RUNS, ...CLASSIC_RUNS];
 
+/** where a route opens on its own map, ready to send to a watch; null for someone's own drawing */
+export function runLink(id: string): string | null {
+  const run = getRun(id);
+  return run ? `${run.brand ? "/branded" : "/gallery"}#${id}` : null;
+}
+
 export const getRun = (id: string): CuratedRun | undefined => ALL_RUNS.find((r) => r.id === id);

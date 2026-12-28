@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import MarketingNav from "../../components/MarketingNav";
 import SiteFooter from "../../components/SiteFooter";
-import { Avatar, First50Badge } from "../../components/PcrCard";
+import { Avatar, First50Badge, RoutePicture } from "../../components/PcrCard";
+import { runLink } from "../../lib/allRuns";
 import { DEMO_RUNNERS } from "../../lib/demoRunners";
 import { kv } from "../../lib/kv";
 import { communityProfiles, type PublicProfile } from "../../lib/profiles";
@@ -42,25 +43,41 @@ export default async function CommunityPage() {
 
           <h2 className="mt-8 font-pace-heading text-xl uppercase tracking-wide">PCR galleries</h2>
           {people.length ? (
-            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-              {people.map((p) => (
-                <li key={p.slug}>
-                  <Link
-                    href={`/pcr/${p.slug}`}
-                    className="flex items-center gap-4 rounded-xl border border-pace-line bg-pace-white p-4 transition hover:border-pace-blue"
-                  >
-                    <Avatar photo={p.photo} name={p.name} className="h-14 w-14 text-2xl" />
-                    <span className="min-w-0 text-sm">
-                      <strong className="block break-words">{p.name}</strong>
-                      {p.city ? <span className="block text-pace-muted">{p.city}</span> : null}
-                      <span className="block text-pace-muted">
-                        {p.runs.length} {p.runs.length === 1 ? "PCR" : "PCRs"} · {kmAndMiles(p.runs.reduce((s, r) => s + r.runM, 0))}
+            <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {people.map((p) => {
+                // newest first; everyone here has at least one
+                const latest = p.runs[0];
+                const href = runLink(latest.routeId);
+                return (
+                  <li key={p.slug} className="flex flex-col overflow-hidden rounded-xl border border-pace-line bg-pace-white transition hover:border-pace-blue">
+                    <Link href={`/pcr/${p.slug}`} className="flex flex-1 flex-col">
+                      <span className="relative block aspect-square w-full border-b border-pace-line">
+                        <RoutePicture run={latest} />
                       </span>
-                      {p.first50 ? <First50Badge /> : null}
-                    </span>
-                  </Link>
-                </li>
-              ))}
+                      <span className="flex items-center gap-2 p-3 pb-0 text-sm">
+                        <Avatar photo={p.photo} name={p.name} className="h-9 w-9 text-base" />
+                        <span className="min-w-0">
+                          <strong className="block break-words leading-tight">{p.name}</strong>
+                          {p.city ? <span className="block text-xs text-pace-muted">{p.city}</span> : null}
+                        </span>
+                      </span>
+                      <span className="block px-3 pb-2 pt-1 text-xs text-pace-muted">
+                        <span className="block">
+                          {p.runs.length} {p.runs.length === 1 ? "PCR" : "PCRs"} · {kmAndMiles(p.runs.reduce((s, r) => s + r.runM, 0))}
+                        </span>
+                        {p.first50 ? <First50Badge /> : null}
+                      </span>
+                    </Link>
+                    {/* a plain link: the gallery opens the map named after the # when its page loads */}
+                    {href ? (
+                      <a href={href} className="flex min-h-11 flex-col justify-center border-t border-pace-line px-3 py-2 text-sm font-semibold leading-tight text-pace-blue">
+                        <span className="text-xs font-normal text-pace-muted">{latest.title}</span>
+                        Run this one →
+                      </a>
+                    ) : null}
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className="mt-3 rounded-xl border border-pace-line bg-pace-white p-4 text-sm">Nobody here yet. Be the first!</p>

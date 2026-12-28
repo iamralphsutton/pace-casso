@@ -1,5 +1,6 @@
 import assert from "node:assert";
 import { existsSync } from "node:fs";
+import { runLink } from "./allRuns";
 import { DEMO_RUNNERS, DEMO_RUNNERS_ON, demoRunner } from "./demoRunners";
 
 assert.strictEqual(DEMO_RUNNERS.length, DEMO_RUNNERS_ON ? 12 : 0);
@@ -15,4 +16,7 @@ for (const p of DEMO_RUNNERS) {
 }
 assert.strictEqual(DEMO_RUNNERS.reduce((n, p) => n + p.runs.length, 0), DEMO_RUNNERS_ON ? 30 : 0, "a route id is misspelled");
 assert.strictEqual(demoRunner("nope"), null);
+assert.strictEqual(runLink("draw-nike"), "/branded#draw-nike");
+assert.strictEqual(runLink("catalog-heart"), "/gallery#catalog-heart");
+assert.strictEqual(runLink("own-1234"), null, "someone's own drawing has no public map");
 console.log("demoRunners ok");

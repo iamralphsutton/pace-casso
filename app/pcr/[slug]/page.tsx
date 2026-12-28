@@ -5,6 +5,7 @@ import { cache } from "react";
 import MarketingNav from "../../../components/MarketingNav";
 import SiteFooter from "../../../components/SiteFooter";
 import PcrCard, { Avatar, First50Badge } from "../../../components/PcrCard";
+import { runLink } from "../../../lib/allRuns";
 import { demoRunner } from "../../../lib/demoRunners";
 import { kv } from "../../../lib/kv";
 import { publicProfile } from "../../../lib/profiles";
@@ -57,7 +58,7 @@ export default async function PcrGalleryPage({ params }: Props) {
           {p.runs.length ? (
             <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
               {p.runs.map((r, i) => (
-                <PcrCard key={i} run={r} />
+                <PcrCard key={i} run={r} href={runLink(r.routeId)} />
               ))}
             </ul>
           ) : (
