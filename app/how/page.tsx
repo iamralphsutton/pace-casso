@@ -38,7 +38,7 @@ export default function HowPage() {
               Rabbit, anchor, smiley. Ready to go.
             </Choice>
             <Choice href="/create" title="Run your own" link="Create">
-              Upload a picture, or draw it yourself.
+              Upload a picture, draw it yourself, or type some words.
             </Choice>
           </ul>
 

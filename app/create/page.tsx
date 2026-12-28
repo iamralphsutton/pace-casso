@@ -2,7 +2,7 @@ import CreateChoice from "../../components/CreateChoice";
 import MarketingNav from "../../components/MarketingNav";
 import SiteFooter from "../../components/SiteFooter";
 
-/** CREATE leads here: UPLOAD a picture (/draw) or DRAW on the map (/create/draw) */
+/** CREATE leads here: UPLOAD a picture (/draw), DRAW on the map (/create/draw) or TEXT (/draw?words=1) */
 export default function CreatePage() {
   return (
     <>

@@ -1,6 +1,6 @@
 "use client";
 
-import { ImageIcon, PencilLine } from "lucide-react";
+import { ImageIcon, PencilLine, Type } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { hasDrawing, isPickedShape, loadCreateDraft } from "../lib/createDraftStorage";
@@ -21,12 +21,12 @@ export default function CreateChoice() {
   }, []);
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-4xl">
       <h1 className="text-center font-pace-heading text-3xl uppercase tracking-wide text-pace-blue sm:text-4xl">
         Create your run
       </h1>
-      <p className="mt-3 text-center text-sm text-pace-muted">Got a picture, or want to draw it yourself?</p>
-      <div className="mt-8 grid gap-4 sm:grid-cols-2">
+      <p className="mt-3 text-center text-sm text-pace-muted">Got a picture, want to draw it, or just have something to say?</p>
+      <div className="mt-8 grid gap-4 sm:grid-cols-3">
         <Link href="/draw" className={CARD}>
           <span className={ICON}>
             <ImageIcon className="h-6 w-6" aria-hidden />
@@ -43,6 +43,15 @@ export default function CreateChoice() {
           <span>
             <span className="block font-pace-heading text-2xl uppercase tracking-wide">Draw</span>
             <span className="mt-1 block text-sm text-pace-muted">{unfinished ? "Your last drawing is right where you left it." : "Draw your own route on the map. Works in 5 cities."}</span>
+          </span>
+        </Link>
+        <Link href="/draw?words=1" className={CARD}>
+          <span className={ICON}>
+            <Type className="h-6 w-6" aria-hidden />
+          </span>
+          <span>
+            <span className="block font-pace-heading text-2xl uppercase tracking-wide">Text</span>
+            <span className="mt-1 block text-sm text-pace-muted">A name or a few words, up to 12 letters. New York City only for now.</span>
           </span>
         </Link>
       </div>

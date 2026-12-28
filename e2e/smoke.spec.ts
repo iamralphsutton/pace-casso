@@ -137,6 +137,32 @@ test.describe("smoke", () => {
     await expect(page.getByText("Choose picture")).toBeVisible();
   });
 
+  test("create offers text, which needs no picture", async ({ page }) => {
+    let sent: { mode?: string; words?: string; imageBase64?: string } = {};
+    await page.route("**/api/draw-job", async (route) => {
+      sent = route.request().postDataJSON();
+      await route.fulfill({ status: 503, contentType: "application/json", body: "{}" });
+    });
+    await page.goto("/create");
+    await page.getByRole("link", { name: /^Text / }).click();
+    await page.getByLabel("Your words").fill("run nyc!");
+    await page.getByRole("button", { name: "Show me" }).click();
+    await expect.poll(() => sent.words).toBe("RUN NYC");
+    expect(sent.mode).toBe("sketch");
+    expect(sent.imageBase64).toContain("data:image/png");
+  });
+
+  test("a company sends its logo with the form", async ({ page }) => {
+    await page.goto("/sponsors");
+    await page.getByLabel("Company name").fill("Acme");
+    await page.getByLabel("Website").fill("acme.com");
+    await page.getByLabel("Your name").fill("Jo");
+    await page.getByLabel("Work email").fill("jo@acme.com");
+    await page.getByLabel("What do runners get").fill("Free socks");
+    await page.getByRole("button", { name: "Send it" }).click();
+    await expect(page.getByText("Got it. Thanks, Acme!")).toBeVisible();
+  });
+
   test("draw goes from the city straight to the map, and back", async ({ page }) => {
     await page.goto("/create");
     await page.getByRole("link", { name: /^Draw / }).click();

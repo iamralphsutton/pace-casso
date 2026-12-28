@@ -75,6 +75,7 @@ type Status = {
 /** the usual waits (blind reviews Nov-Dec: drawing 20-90 s, routes 1-3 min) and what the helper is doing meanwhile */
 const SKETCH_SEC = 50;
 const SKETCH_STEPS = ["Sending your picture", "Finding the main shapes", "Reading any name on it", "Drawing the bold lines", "Finishing the drawing"];
+const WORDS_STEPS = ["Sending your words", "Shaping the letters", "Finishing the drawing"];
 const ROUTES_SEC = 110;
 const ROUTES_STEPS = [
   "Laying your drawing over the street map",
@@ -173,6 +174,29 @@ async function uploadCopy(file: Blob): Promise<string | null> {
 }
 
 /**
+ * TEXT on /create: there is no picture, so the words themselves, plainly
+ * lettered, stand in for one. The helper letters the typed name and does not
+ * look at this; it is what the results page shows as the original.
+ */
+async function wordsPicture(words: string): Promise<File | null> {
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  const font = "bold 160px Arial, sans-serif";
+  ctx.font = font;
+  canvas.width = Math.ceil(ctx.measureText(words).width) + 80;
+  canvas.height = 240;
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.font = font;
+  ctx.fillStyle = "#000";
+  ctx.textBaseline = "middle";
+  ctx.fillText(words, 40, 125);
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/png"));
+  return blob && new File([blob], "words.png", { type: "image/png" });
+}
+
+/**
  * sketch job: the worker turns the upload into the simple line drawing to
  * touch up. Since Nov 11 it can send two (a detailed one and a bold one) and
  * the person picks; `url` is the drawing's data URL, for its thumbnail.
@@ -243,6 +267,8 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
   const jobId = params.get("job");
+  /** came in through TEXT: type words instead of choosing a picture */
+  const textOnly = params.has("words");
   const [profile] = useRunnerProfile();
   const [file, setFile] = useState<File | null>(null);
   const [email, setEmail] = useState("");
@@ -502,7 +528,7 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
             {status.left ? (
               <p className="mt-3 max-w-2xl rounded-lg border border-pace-line bg-pace-white px-3 py-2 text-sm leading-relaxed text-pace-ink">
                 <span className="font-semibold">Left out: &quot;{status.left}&quot;.</span>{" "}Pictures come out better without words.{" "}
-                <a href="/draw" className="font-semibold text-pace-blue underline underline-offset-2">
+                <a href="/draw?words=1" className="font-semibold text-pace-blue underline underline-offset-2">
                   Run the words on their own
                 </a>
               </p>
@@ -700,18 +726,70 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
   return (
     <div>
       <h1 className="font-pace-heading text-3xl uppercase tracking-wide text-pace-blue sm:text-4xl">
-        Upload a picture
+        {textOnly ? "Run your words" : "Upload a picture"}
       </h1>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-pace-muted">
-        <strong className="font-semibold text-pace-ink">New York City only for now.</strong>{" "}Upload a picture and we&apos;ll turn it into a run. Bold and simple works best.
+        <strong className="font-semibold text-pace-ink">New York City only for now.</strong>{" "}
+        {textOnly ? "Type a name or a few words and we'll turn them into a run." : "Upload a picture and we'll turn it into a run. Bold and simple works best."}
       </p>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-pace-muted">
         It could land in Manhattan, Brooklyn or Queens, wherever it looks best.
       </p>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-pace-muted">
-        <strong className="font-semibold text-pace-ink">Logo with words?</strong>{" "}Run the picture and the words separately. Each one comes out much better.
+        {textOnly ? (
+          "Fewer letters, shorter run."
+        ) : (
+          <>
+            <strong className="font-semibold text-pace-ink">Logo with words?</strong>{" "}Run the picture here and{" "}
+            <a href="/draw?words=1" className="text-pace-blue underline underline-offset-2">
+              the words on their own
+            </a>
+            . Each one comes out much better.
+          </>
+        )}
       </p>
       <div className="mt-6 flex flex-col gap-5 rounded-xl border border-pace-line bg-pace-white p-5">
+        {textOnly ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const next = plainName(name);
+              if (!next) return setError("Type some letters or numbers first.");
+              setError(null);
+              void wordsPicture(next).then((f) => {
+                setName(next);
+                setTyped(next);
+                setFile(f);
+              });
+            }}
+          >
+            <label htmlFor="draw-words" className="text-sm font-semibold">
+              Your words
+            </label>
+            <p className="mt-1 text-sm text-pace-muted">
+              Up to {NAME_ROW} letters and spaces. A to Z and numbers.
+            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <input
+                id="draw-words"
+                type="text"
+                value={name}
+                maxLength={NAME_ROW}
+                autoComplete="off"
+                onChange={(e) => setName(e.target.value)}
+                placeholder="RUN NYC"
+                className="block w-56 max-w-full rounded border border-pace-line px-3 py-2 text-base font-normal uppercase"
+              />
+              <button
+                type="submit"
+                disabled={!plainName(name) || sketch?.state === "working" || (Boolean(file) && plainName(name) === typed && sketch?.state !== "failed")}
+                className="pace-btn-ghost pace-btn-ghost--sm disabled:opacity-50"
+              >
+                {file ? "Change the words" : "Show me"}
+              </button>
+            </div>
+          </form>
+        ) : (
         <div className="text-sm font-semibold">
           Your picture
           {/* the native file input reads as plain text; a real button stands in for it */}
@@ -733,10 +811,11 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
             className="sr-only"
           />
         </div>
+        )}
         {file && sketch?.state === "working" ? (
           <div className="rounded-lg border border-pace-line bg-pace-warm p-5">
-            <p className="font-bebas text-lg tracking-[0.08em]">Turning your picture into a simple drawing…</p>
-            {sketch.since ? <WaitBar since={sketch.since} expectSec={SKETCH_SEC} steps={SKETCH_STEPS} waiting={sketch.inLine} /> : null}
+            <p className="font-bebas text-lg tracking-[0.08em]">{textOnly ? "Drawing your words…" : "Turning your picture into a simple drawing…"}</p>
+            {sketch.since ? <WaitBar since={sketch.since} expectSec={SKETCH_SEC} steps={textOnly ? WORDS_STEPS : SKETCH_STEPS} waiting={sketch.inLine} /> : null}
             {sketch.away ? (
               <p className="mt-2 text-sm font-semibold">
                 Our drawing computer is taking a nap. Try again later.
@@ -760,7 +839,7 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
                 {sketch.words ? `Streets only have room for ${NAME_ROW} big letters.` : "Pictures come out better without words."}
               </p>
             ) : null}
-            {sketch?.state === "ready" ? (
+            {sketch?.state === "ready" && !textOnly ? (
               <form
                 className="mb-4 max-w-2xl rounded-lg border border-pace-line bg-pace-white px-3 py-3"
                 onSubmit={(e) => {
@@ -889,7 +968,7 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
           </button>
           {error ? <p className="text-sm text-red-700">{error}</p> : null}
           <p className="text-xs text-pace-muted">
-            We keep a copy of your picture to get better at this. Nobody else sees it.{" "}
+            We keep a copy of your {textOnly ? "words" : "picture"} to get better at this. Nobody else sees it.{" "}
             <Link href="/privacy" className="text-pace-blue underline underline-offset-2">
               Privacy
             </Link>
