@@ -86,7 +86,7 @@ export default function Step5PreviewMap({
       center={center as LatLngExpression}
       zoom={14}
       // in-between zoom steps: with whole ones a drawing that just misses comes out half the size
-      zoomSnap={slim ? 0.25 : 1}
+      zoomSnap={0.25}
       className="z-0 h-full min-h-[280px] w-full rounded-xl border border-pace-line bg-pace-white shadow-inner"
       scrollWheelZoom={!pageScroll}
       dragging={!(pageScroll && L.Browser.mobile)}
@@ -98,7 +98,7 @@ export default function Step5PreviewMap({
         routeLine={routeLine}
         originalArt={originalArt}
         showArt={showOriginalArt}
-        pad={slim ? 14 : 48}
+        pad={slim ? 14 : 24}
       />
       {showOriginalArt && originalArt.length > 1 && (
         <>

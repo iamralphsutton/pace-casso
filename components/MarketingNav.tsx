@@ -32,8 +32,7 @@ export default function MarketingNav({ cta }: { cta?: { href: string; label: str
         >
           <BrandLogo />
         </Link>
-        {/* on a phone a seventh link would wrap the menu to a third row, so it sits beside the logo there */}
-        <InstallAppButton className="order-1 ml-auto font-bebas text-[0.92rem] tracking-[0.08em] text-pace-blue sm:hidden" />
+        {/* on a phone there is no room up here for Install app: it is in the footer there */}
         <nav
           className="order-3 flex w-full flex-wrap items-center justify-center gap-x-[clamp(0.6rem,2.2vw,2rem)] gap-y-2 border-t border-pace-line pt-3 lg:order-1 lg:flex-1 lg:w-auto lg:border-t-0 lg:pt-0"
           aria-label="Main"

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import InstallAppButton from "./InstallAppButton";
 import { SOCIAL_LINKS } from "../lib/siteConfig";
 
 const PAGES = [
@@ -30,6 +31,7 @@ export default function SiteFooter() {
           </a>
         ))}
       </div>
+      <InstallAppButton className="pace-btn-ghost pace-btn-ghost--sm mt-4 sm:hidden" />
       <p className="mt-3">© PaceCasso · Design. Run. Repeat.</p>
     </footer>
   );
