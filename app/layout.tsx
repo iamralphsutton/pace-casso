@@ -42,7 +42,7 @@ const siteDescription =
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
   title: {
-    default: "PaceCasso | Run your art",
+    default: "PaceCasso | Design. Run. Repeat.",
     template: "%s · PaceCasso",
   },
   description: siteDescription,
@@ -51,12 +51,12 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     siteName: "PaceCasso",
-    title: "PaceCasso",
+    title: "PaceCasso | Design. Run. Repeat.",
     description: siteDescription,
   },
   twitter: {
     card: "summary_large_image",
-    title: "PaceCasso",
+    title: "PaceCasso | Design. Run. Repeat.",
     description: siteDescription,
   },
   robots: {
