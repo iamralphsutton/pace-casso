@@ -1,4 +1,5 @@
-"""The city: NYC walk graph (same file + frame as streetfit.py), the giant
+"""The city: its walk graph (PC_CITY picks it: nyc, chicago, sf or dc; the New
+York file and frame are streetfit.py's), the giant
 component, an orientation raster (which street directions exist near each
 10 m cell), a 'no streets here' raster, and the deviation-charged router."""
 import os, json, math, heapq
@@ -7,10 +8,14 @@ from scipy.spatial import cKDTree
 from scipy import ndimage as nd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-GRAPH = os.path.join(HERE, "..", "..", "lib", "data", "nyc-core-walk-graph.json")
+# one city per process; the frame's origin is somewhere in its middle
+CITY = os.environ.get("PC_CITY") or "nyc"
+CITIES = {"nyc": (40.70, -73.95), "chicago": (41.88, -87.65), "sf": (37.77, -122.44), "dc": (38.91, -77.02)}
+if CITY not in CITIES: raise SystemExit(f"no streets for {CITY}")
+GRAPH = os.path.join(HERE, "..", "..", "lib", "data", "nyc-core-walk-graph.json") if CITY == "nyc" else os.path.join(HERE, "cities", CITY + ".json")
 # gitignored; rebuilt from GRAPH on the first run
-CACHE = os.path.join(HERE, "city_cache.npz")
-LAT0, LNG0 = 40.70, -73.95
+CACHE = os.path.join(HERE, "city_cache.npz" if CITY == "nyc" else f"city_cache_{CITY}.npz")
+LAT0, LNG0 = CITIES[CITY]
 KX = math.cos(math.radians(LAT0)) * 111320; KY = 110540
 CELL = 10.0; NB = 12
 

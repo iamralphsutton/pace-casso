@@ -14,7 +14,7 @@
  * With Redis the claim itself is cheap, so idle polls are a flat 30 s.
  */
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { bestRoutes } from "../../lib/drawRouteSort";
 
@@ -30,7 +30,9 @@ const IDLE_MIN_MS = 30_000;
 const IDLE_MAX_MS = 30_000;
 if (!SECRET) throw new Error("DRAW_WORKER_SECRET is required");
 
-const auth = { Authorization: `Bearer ${SECRET}`, "Content-Type": "application/json" };
+/** the street maps on this PC: the site only offers these cities, and only sends their jobs */
+const CITY_MAPS = ["nyc", ...readdirSync("scripts/geometry/cities").filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5))];
+const auth = { "x-cities": CITY_MAPS.join(), Authorization: `Bearer ${SECRET}`, "Content-Type": "application/json" };
 
 /** a drawing takes 1-2 minutes; one that hangs must not hold up everybody behind it */
 const SKETCH_MAX_MS = 5 * 60_000;
@@ -107,7 +109,7 @@ function extFor(b64: string): string {
 }
 
 type Claim = {
-  job: { id: string; imageBase64: string; mode?: "sketch" | "lineart" | null; words?: string | null } | null;
+  job: { id: string; imageBase64: string; mode?: "sketch" | "lineart" | null; words?: string | null; city?: string | null } | null;
   flagUrl: string | null;
 };
 
@@ -256,6 +258,7 @@ async function geometryEngine(
   dir: string,
   lineart = false,
   words: string | null = null,
+  city = "nyc",
 ): Promise<EngineResult> {
   const out = path.join(dir, "geo");
   // --words: the name the sketch step read, for the short version's letters (the site keeps it to A-Z 0-9 & and spaces)
@@ -268,7 +271,7 @@ async function geometryEngine(
     ...(lineart ? ["--lineart"] : []),
     ...(lineart && words ? [`--words=${words}`] : []),
   ];
-  const code = await run(PY, args, path.join(dir, "geo.log"), ROUTES_MAX_MS);
+  const code = await run(PY, args, path.join(dir, "geo.log"), ROUTES_MAX_MS, { PC_CITY: city });
   const file = path.join(out, "routes.json");
   if (!existsSync(file)) return { code, routes: [], note: null, subject: null };
   const j = JSON.parse(readFileSync(file, "utf8")) as {
@@ -297,7 +300,7 @@ async function geometryEngine(
 }
 
 /** the second engine's routes for a line drawing: a long one and a short one, when they are good enough */
-async function extraRoutes(img: string, dir: string): Promise<Labeled[]> {
+async function extraRoutes(img: string, dir: string, city: string): Promise<Labeled[]> {
   const out = path.join(dir, "bend");
   const t0 = Date.now();
   const code = await run(
@@ -305,7 +308,7 @@ async function extraRoutes(img: string, dir: string): Promise<Labeled[]> {
     ["-u", "scripts/geometry/bend_job.py", img, out],
     path.join(dir, "bend.log"),
     BEND_MAX_MS,
-    { NODE_EXE: process.execPath },
+    { NODE_EXE: process.execPath, PC_CITY: city },
   );
   let routes: Labeled[] = [];
   try {
@@ -328,7 +331,7 @@ async function work(job: NonNullable<Claim["job"]>): Promise<void> {
   const img = path.join(dir, `upload.${extFor(job.imageBase64)}`);
   writeFileSync(img, Buffer.from(b64, "base64"));
   const t0 = Date.now();
-  console.log(`${new Date().toISOString()} job ${job.id} started${job.mode ? ` (${job.mode})` : ""}`);
+  console.log(`${new Date().toISOString()} job ${job.id} started${job.mode ? ` (${job.mode})` : ""}${job.city && job.city !== "nyc" ? ` in ${job.city}` : ""}`);
   if (job.mode === "sketch") {
     // upload -> the simple line drawing the person touches up (simplify.py, Oct 31)
     const png = path.join(dir, "lineart.png");
@@ -374,9 +377,10 @@ async function work(job: NonNullable<Claim["job"]>): Promise<void> {
     return;
   }
   const lineart = job.mode === "lineart";
+  const city = job.city ?? "nyc";
   const [{ code, routes: first, note, subject }, extra] = await Promise.all([
-    ENGINE === "old" ? oldEngine(img, dir) : geometryEngine(img, dir, lineart, job.words ?? null),
-    BEND && ENGINE !== "old" && lineart ? extraRoutes(img, dir).catch(() => []) : [],
+    ENGINE === "old" ? oldEngine(img, dir) : geometryEngine(img, dir, lineart, job.words ?? null, city),
+    BEND && ENGINE !== "old" && lineart ? extraRoutes(img, dir, city).catch(() => []) : [],
   ]);
   // both engines' routes in one order, and the best five go to the page (Ralph, Dec 27), a short one always among them (Dec 29)
   const routes = extra.length ? bestRoutes([...first, ...extra], MAX_ROUTES) : first;

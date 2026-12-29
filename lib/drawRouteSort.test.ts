@@ -1,5 +1,5 @@
 import assert from "node:assert";
-import { pickIndex, rankDrawRoutes, routesScored, shorterIndex, sortDrawRoutes, bestRoutes, shortRunIndex } from "./drawRouteSort";
+import { pickIndex, rankDrawRoutes, routesScored, sortDrawRoutes, bestRoutes, shortRunIndex } from "./drawRouteSort";
 
 // the Nov 9 rocket as the engine delivered it: five sizes, each with a match score
 const rocket = [
@@ -42,7 +42,7 @@ assert.deepStrictEqual(rankDrawRoutes([{ km: 1 }, { km: 2, score: 0.9 }]).map((r
 assert.ok(!routesScored([]));
 assert.deepStrictEqual(rankDrawRoutes([]), []);
 
-// the star: the best match of 25 km or less (the Nov 11 lighthouse: the whole
+// the star: the best match of 15 miles or less (the Nov 11 lighthouse: the whole
 // name scored best at 50 km, the picture with its initial was the one to run)
 const logo = rankDrawRoutes([
   { km: 50.0, score: 0.9 },
@@ -50,12 +50,11 @@ const logo = rankDrawRoutes([
   { km: 23.0, score: 0.75 },
   { km: 21.2, score: 0.81 },
 ]);
-assert.strictEqual(pickIndex(logo), 3, "best match under 25 km");
-assert.strictEqual(pickIndex(logo, true), 0, "the runner chose best quality or a distance: the best match keeps the star");
+assert.strictEqual(pickIndex(logo), 3, "best match under 15 miles");
 assert.deepStrictEqual(sortDrawRoutes(logo, "best", pickIndex(logo)).map((r) => r.route.km), [21.2, 50.0, 45.1, 23.0], "the star leads");
 assert.deepStrictEqual(sortDrawRoutes(logo, "distance", pickIndex(logo)).map((r) => r.route.km), [21.2, 23.0, 45.1, 50.0]);
 assert.strictEqual(pickIndex(ranked), 0, "the best match is short enough: it keeps the star");
-assert.strictEqual(pickIndex(rankDrawRoutes([{ km: 40, score: 0.7 }, { km: 30, score: 0.9 }])), 1, "nothing under 25 km: best match");
+assert.strictEqual(pickIndex(rankDrawRoutes([{ km: 40, score: 0.7 }, { km: 30, score: 0.9 }])), 1, "nothing under 15 miles: best match");
 assert.strictEqual(pickIndex(rankDrawRoutes(old)), null, "older jobs star their own pick");
 assert.strictEqual(pickIndex([]), null);
 
@@ -71,7 +70,7 @@ const kiwi = rankDrawRoutes([
   { km: 16.1, score: 0.713, label: "new" },
 ]);
 assert.deepStrictEqual(kiwi.map((r) => r.route.km), [26.4, 37.7, 16.1, 28.5, 17.9, 15.9, 9.0]);
-assert.strictEqual(pickIndex(kiwi, true), 5, "the star can go to a new one");
+assert.strictEqual(pickIndex(kiwi), 6, "26.4 km looks best, the star goes to 16.1");
 assert.deepStrictEqual(
   rankDrawRoutes([{ km: 40, score: 0.9 }, { km: 21, score: 0.5, label: "new" }]).map((r) => r.route.km),
   [40, 21],
@@ -79,21 +78,21 @@ assert.deepStrictEqual(
 );
 assert.deepStrictEqual(rankDrawRoutes([{ km: 9, score: 0.8 }, { km: 40, score: 0.79 }]).map((r) => r.route.km), [9, 40], "no new ones: the score alone, as before");
 
-// the shorter pick (the Dec 28 sailboat): the star stays on 46.4 km, the best one under 25 km comes next
-const boat = rankDrawRoutes([
-  { km: 46.4, score: 0.926 },
-  { km: 36.8, score: 0.884 },
-  { km: 22.8, score: 0.795 },
-  { km: 22.3, score: 0.739 },
-  { km: 24.2, score: 0.49, label: "new" },
+// Ralph's own logo, Dec 29: the star was on 36 miles
+const face = rankDrawRoutes([
+  { km: 58.1, score: 0.93 },
+  { km: 43.2, score: 0.88 },
+  { km: 28.6, score: 0.8 },
+  { km: 21.3, score: 0.72, label: "new" },
+  { km: 9.2, score: 0.55, label: "new" },
 ]);
-assert.strictEqual(pickIndex(boat, true), 0);
-assert.strictEqual(shorterIndex(boat, 0), 2);
-assert.deepStrictEqual(sortDrawRoutes(boat, "best", 0, 2).map((r) => r.route.km), [46.4, 22.8, 36.8, 22.3, 24.2]);
-assert.deepStrictEqual(sortDrawRoutes(boat, "distance", 0, 2).map((r) => r.route.km), [22.3, 22.8, 24.2, 36.8, 46.4]);
-assert.strictEqual(shorterIndex(boat, 2), null, "the star is short already");
-assert.strictEqual(shorterIndex(rankDrawRoutes([{ km: 40, score: 0.7 }, { km: 30, score: 0.9 }]), 1), null, "nothing under 25 km");
-assert.strictEqual(shorterIndex(rankDrawRoutes(old), null), null);
+assert.strictEqual(pickIndex(face), 3);
+assert.deepStrictEqual(sortDrawRoutes(face, "best", 3, shortRunIndex(face, 3)).map((r) => r.route.km), [21.3, 9.2, 58.1, 43.2, 28.6]);
+// five long ones that look better never push out the one to run
+assert.deepStrictEqual(
+  bestRoutes([60, 55, 50, 45, 40, 23, 9].map((km, i) => ({ km, score: 0.9 - i / 20 })), 5).map((r) => r.km),
+  [60, 55, 50, 23, 9],
+);
 
 // a short run is always offered, and never squeezes out more than the last one
 {
@@ -104,7 +103,7 @@ assert.strictEqual(shorterIndex(rankDrawRoutes(old), null), null);
   const ranked = rankDrawRoutes(five);
   const pick = pickIndex(ranked);
   assert.strictEqual(five[shortRunIndex(ranked, pick)!].km, 9.3);
-  assert.deepStrictEqual(sortDrawRoutes(ranked, "best", pick, null, shortRunIndex(ranked, pick)).map((r) => r.route.km), [22, 9.3, 21, 20, 19]);
+  assert.deepStrictEqual(sortDrawRoutes(ranked, "best", pick, shortRunIndex(ranked, pick)).map((r) => r.route.km), [22, 9.3, 21, 20, 19]);
   assert.strictEqual(shortRunIndex(rankDrawRoutes([{ km: 6, score: 0.9 }, { km: 5, score: 0.5 }]), 0), null, "the star is short already");
   assert.strictEqual(shortRunIndex(rankDrawRoutes(long), 0), null);
 }

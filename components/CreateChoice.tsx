@@ -33,7 +33,7 @@ export default function CreateChoice() {
           </span>
           <span>
             <span className="block font-pace-heading text-2xl uppercase tracking-wide">Upload</span>
-            <span className="mt-1 block text-sm text-pace-muted">A logo or any picture. We put it on the streets. New York City only for now.</span>
+            <span className="mt-1 block text-sm text-pace-muted">A logo or any picture. We put it on real streets.</span>
           </span>
         </Link>
         <Link href="/create/draw?draw=1" className={CARD}>
@@ -51,7 +51,7 @@ export default function CreateChoice() {
           </span>
           <span>
             <span className="block font-pace-heading text-2xl uppercase tracking-wide">Text</span>
-            <span className="mt-1 block text-sm text-pace-muted">A name or a few words, up to 12 letters. New York City only for now.</span>
+            <span className="mt-1 block text-sm text-pace-muted">A name or a few words, up to 12 letters.</span>
           </span>
         </Link>
       </div>

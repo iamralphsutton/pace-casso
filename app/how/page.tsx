@@ -47,7 +47,7 @@ export default function HowPage() {
             <StepCard
               num="A"
               title="Upload your picture"
-              body="Bold and simple works best. New York City only for now."
+              body="Bold and simple works best."
             />
             <StepCard
               num="B"

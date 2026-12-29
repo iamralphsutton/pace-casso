@@ -1,3 +1,4 @@
+import { cleanCity } from "../../../lib/cities";
 import { mailOn } from "../../../lib/mail";
 import { helperAway } from "../../../lib/helperSeen";
 import { rateLimitAllow } from "../../../lib/mapboxRateLimit";
@@ -19,7 +20,7 @@ export async function POST(req: Request) {
     return Response.json({ error: "Too many uploads - try again in a minute." }, { status: 429 });
   }
   if (!jobStoreConfigured()) return Response.json({ error: "job store not configured" }, { status: 503 });
-  let body: { imageBase64?: unknown; email?: unknown; mode?: unknown; words?: unknown; left?: unknown };
+  let body: { imageBase64?: unknown; email?: unknown; mode?: unknown; words?: unknown; left?: unknown; city?: unknown };
   try {
     body = (await req.json()) as typeof body;
   } catch {
@@ -36,6 +37,7 @@ export async function POST(req: Request) {
       : null;
   const mode = DRAW_MODES.find((m) => m === body.mode);
   const words = cleanWords(body.words);
+  const city = mode === "sketch" ? null : cleanCity(body.city);
   const left = mode === "lineart" ? cleanWords(body.left) : null;
   const job: DrawJob = {
     kind: "draw",
@@ -45,6 +47,7 @@ export async function POST(req: Request) {
     ...(mode && words ? { words } : {}),
     // what its sketch job left out, so the results page can say so too
     ...(left ? { left } : {}),
+    ...(city && city !== "nyc" ? { city } : {}),
     // the best-looking routes at whatever length they need (a sketch job draws no route)
     ...(mode === "sketch" ? {} : { goal: "best" as const }),
     id: newDrawJobId(),

@@ -1,5 +1,5 @@
 import { mailPage, sendMail } from "../../../../lib/mail";
-import { helperSeen } from "../../../../lib/helperSeen";
+import { helperSeen, helperTold } from "../../../../lib/helperSeen";
 import { cleanLineArt, cleanLineArts, cleanRoutes, cleanWords, dequeue, loadDrawJob, queuedIds, saveDrawJob, setQueueFlag, workerAuthorized } from "../../../../lib/drawJob";
 
 export const runtime = "nodejs";
@@ -20,19 +20,22 @@ const RECLAIM_MS = 20 * 60_000;
  */
 export async function GET(req: Request) {
   if (!workerAuthorized(req)) return Response.json({ error: "unauthorized" }, { status: 401 });
+  const cities = await helperTold(req.headers.get("x-cities"));
   for (const id of await queuedIds()) {
     const job = await loadDrawJob(id);
     if (!job || job.status === "done" || job.status === "failed") {
       await dequeue(id);
       continue;
     }
+    // a helper without that city's streets leaves it for one that has them
+    if (!cities.includes(job.city ?? "nyc")) continue;
     if (job.status === "running" && job.claimedAt && Date.now() - job.claimedAt < RECLAIM_MS) continue;
     job.status = "running";
     job.claimedAt = Date.now();
     await saveDrawJob(job);
     await helperSeen("drawing");
     return Response.json({
-      job: { id: job.id, imageBase64: job.imageBase64, mode: job.mode ?? null, words: job.words ?? null },
+      job: { id: job.id, imageBase64: job.imageBase64, mode: job.mode ?? null, words: job.words ?? null, city: job.city ?? "nyc" },
       flagUrl: null,
     });
   }

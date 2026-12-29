@@ -13,7 +13,7 @@ import city as C
 HERE=os.path.dirname(os.path.abspath(__file__))
 CELL=12.0; NBIN=18; DMAX=160.0
 def rasters():
-    f=os.path.join(HERE,"bend_dirdist.npy")   # gitignored; made on the first run
+    f=os.path.join(HERE,"bend_dirdist.npy" if C.CITY=="nyc" else f"bend_dirdist_{C.CITY}.npy")   # gitignored; made on the first run
     if os.path.exists(f): return np.load(f,mmap_mode="r")
     e=C._EG; ax,ay,bx,by=C.NX[e[:,0]],C.NY[e[:,0]],C.NX[e[:,1]],C.NY[e[:,1]]
     L=np.hypot(bx-ax,by-ay); ang=np.degrees(np.arctan2(by-ay,bx-ax))%180
@@ -145,7 +145,7 @@ def finish(args):
 
 def graph_file():
     """the street graph as bend_trace.cjs reads it (gitignored; made on the first run)"""
-    f=os.path.join(HERE,"bend_graph.bin")
+    f=os.path.join(HERE,"bend_graph.bin" if C.CITY=="nyc" else f"bend_graph_{C.CITY}.bin")
     if not os.path.exists(f):
         t=f+f".{os.getpid()}.tmp"
         with open(t,"wb") as o:

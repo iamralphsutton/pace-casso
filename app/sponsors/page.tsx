@@ -10,13 +10,13 @@ import { REWARD_CAMPAIGNS } from "../../lib/rewardCampaigns";
 
 export const metadata: Metadata = {
   title: "Sponsors",
-  description: "Get people running your logo through the streets of New York.",
+  description: "Get people running your logo through city streets.",
 };
 
 const H2 = "font-pace-heading text-xl uppercase tracking-wide sm:text-2xl";
 
 const STEPS = [
-  ["We map it", "Your logo becomes a real route on New York streets."],
+  ["We map it", "Your logo becomes a route on real streets."],
   ["They run it", "Runners load it on a phone or watch and go."],
   ["You reward it", "They send in the run, we check it, they get your code."],
 ] as const;
@@ -106,7 +106,7 @@ export default function SponsorsPage() {
 
           <div id="send" className="mt-12 scroll-mt-28 border-t border-pace-line pt-10">
             <h2 className={H2}>Send us your logo</h2>
-            <p className="mb-5 mt-2 text-sm text-pace-muted">Tell us who you are and what runners get. We&apos;ll show you the run. New York City for now.</p>
+            <p className="mb-5 mt-2 text-sm text-pace-muted">Tell us who you are and what runners get. We&apos;ll show you the run.</p>
             <LogoForm />
           </div>
         </div>

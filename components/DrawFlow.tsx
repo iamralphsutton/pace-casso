@@ -4,7 +4,8 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { pickIndex, rankDrawRoutes, routesScored, RUNNABLE_KM, shorterIndex, shortRunIndex, sortDrawRoutes, type DrawSort } from "../lib/drawRouteSort";
+import { CITIES, type CityId } from "../lib/cities";
+import { pickIndex, rankDrawRoutes, routesScored, RUNNABLE_KM, shortRunIndex, sortDrawRoutes, type DrawSort } from "../lib/drawRouteSort";
 import { formatDistance, formatDuration, useRunnerProfile, withMiles } from "../lib/runnerProfile";
 import { handOver, onTouchScreen } from "../lib/handOver";
 import { drawShareImage } from "../lib/shareImage";
@@ -220,17 +221,16 @@ type Sketch = {
  * One line above the results (Ralph, Dec 26: short and human, no paragraphs).
  * What a single card is ("Picture only", "Just GAS") stands on that card.
  */
-function resultsIntro(routes: Route[], starBest: boolean): string {
+function resultsIntro(routes: Route[]): string {
   const parts = [routes.length > 1 ? `${COUNT_TEXT[routes.length - 1] ?? `${routes.length} versions`}, all runnable.` : "Here's your route."];
   if (routes.length > 1) {
     const ranked = rankDrawRoutes(routes);
-    const starIsBest = starBest || !routesScored(routes) || ranked.find((r) => r.rank === 0)?.index === pickIndex(ranked);
+    const starIsBest = !routesScored(routes) || ranked.find((r) => r.rank === 0)?.index === pickIndex(ranked);
     parts.push(
       starIsBest
         ? "★ looks most like your picture."
-        : `★ is our pick under ${formatDistance(RUNNABLE_KM, "km")}. "Best match" looks a bit closer but it's a much longer run.`,
+        : "★ is the best one under 15 miles. \"Best match\" looks a bit closer, but it's a much longer run.",
     );
-    if (shorterIndex(ranked, pickIndex(ranked, starBest)) !== null) parts.push("Shorter pick is the best one under 25 km (15.5 mi).");
   }
   if (routesScored(routes) && routes.every((r) => r.km > RUNNABLE_KM)) {
     // Nov 24 blind review: a 54 km star and nothing said about why there was no short one
@@ -263,7 +263,8 @@ async function downloadShare(
  * polls and the job id lives in the URL: closing the tab loses nothing.
  */
 /** mail: can the site send email? */
-export default function DrawFlow({ mail }: { mail: boolean }) {
+export default function DrawFlow({ mail, cities }: { mail: boolean; /** where we can draw right now (lib/helperSeen.ts) */ cities: CityId[] }) {
+  const [city, setCity] = useState<CityId>(cities[0] ?? "nyc");
   const router = useRouter();
   const params = useSearchParams();
   const jobId = params.get("job");
@@ -430,6 +431,7 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
           // the name read off the picture: the short version is lettered with it or its initials
           words: (sketch?.state === "ready" && sketch.words) || undefined,
           // only for a picture: someone running their words was told already which letters fit
+          city: city === "nyc" ? undefined : city,
           left: (sketch?.state === "ready" && !sketch.words && sketch.left) || undefined,
           email: (mail && email.trim()) || undefined,
         }),
@@ -456,13 +458,10 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
     // to another place in the page crashed it (Nov 9, "_leaflet_pos" of a
     // map that had been torn down).
     const ranked = rankDrawRoutes(routes);
-    // the star: the best match; on jobs from before Dec 11, the best match
-    // short enough to run in one go
-    const pick = pickIndex(ranked, Boolean(status?.goal));
-    // the star can be a very long run: the best one most people can do comes right after it
-    const shorter = shorterIndex(ranked, pick);
+    // the star: the best match most people can run in one go (Ralph, Dec 29)
+    const pick = pickIndex(ranked);
     const short = shortRunIndex(ranked, pick);
-    const place = new Map(sortDrawRoutes(ranked, sort, pick, shorter, short === shorter ? null : short).map((r, at) => [r.index, at]));
+    const place = new Map(sortDrawRoutes(ranked, sort, pick, short).map((r, at) => [r.index, at]));
     return (
       <div>
         <h1 className="font-pace-heading text-3xl uppercase tracking-wide text-pace-blue sm:text-4xl">
@@ -523,7 +522,7 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
         {status?.status === "done" ? (
           <>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-pace-muted">
-              {resultsIntro(routes, Boolean(status.goal))}
+              {resultsIntro(routes)}
               {status.note ? ` ${withMiles(status.note)}` : ""}
             </p>
             {status.left ? (
@@ -564,9 +563,8 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
                 // the other cards count on from the best match, skipping the pick: with the
                 // pick ranked fourth the page read "Match #3" then "Match #5" (Nov 12 and 24 reviews)
                 const pickRank = ranked.find((x) => x.index === pick)?.rank ?? -1;
-                const shorterRank = ranked.find((x) => x.index === shorter)?.rank ?? rank;
                 const shortRank = ranked.find((x) => x.index === short)?.rank ?? rank;
-                const number = rank + 1 - (pickRank > 0 && pickRank < rank ? 1 : 0) - (shorterRank < rank ? 1 : 0) - (short !== shorter && shortRank < rank ? 1 : 0);
+                const number = rank + 1 - (pickRank > 0 && pickRank < rank ? 1 : 0) - (shortRank > 0 && shortRank < rank ? 1 : 0);
                 const title = scored
                   ? rank === 0
                     ? "Best match"
@@ -574,8 +572,6 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
                       ? "Our pick"
                       : index === short
                         ? "Short run"
-                        : index === shorter
-                        ? "Shorter pick"
                         : `Match #${number}`
                   : r.label
                     ? LABEL_TEXT[r.label]
@@ -797,10 +793,22 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
         {textOnly ? "Run your words" : "Upload a picture"}
       </h1>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-pace-muted">
-        <strong className="font-semibold text-pace-ink">New York City only for now.</strong>{" "}
+        {cities.length > 1 ? null : <strong className="font-semibold text-pace-ink">New York City only for now. </strong>}
         {textOnly ? "Fewer letters, shorter run." : "Bold and simple works best."}
       </p>
       <div className="mt-6 flex flex-col gap-5 rounded-xl border border-pace-line bg-pace-white p-5">
+        {cities.length > 1 ? (
+          <label className="flex flex-wrap items-center gap-3 text-sm font-semibold">
+            City
+            <select value={city} onChange={(e) => setCity(e.target.value as CityId)} className="min-h-11 rounded border border-pace-line bg-pace-white px-3 py-2 text-base font-normal">
+              {cities.map((c) => (
+                <option key={c} value={c}>
+                  {CITIES[c].name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         {textOnly ? (
           <form
             onSubmit={(e) => {

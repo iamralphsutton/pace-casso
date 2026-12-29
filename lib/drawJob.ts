@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
+import type { CityId } from "./cities";
 import { redis, redisConfigured } from "./redisRest";
 import { loadJobRecord, saveJobRecord } from "./routeJobStore";
 
@@ -55,6 +56,8 @@ export type DrawJob = {
   createdAt: number;
   updatedAt: number;
   status: "queued" | "running" | "done" | "failed";
+  /** where to draw it; absent = New York City */
+  city?: CityId;
   email: string | null;
   imageBase64: string | null;
   /** what the worker's automatic reading of the upload called it */

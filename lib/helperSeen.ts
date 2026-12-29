@@ -1,3 +1,4 @@
+import { CITY_IDS, type CityId } from "./cities";
 import { kv } from "./kv";
 
 /**
@@ -18,6 +19,34 @@ export async function helperSeen(state: "idle" | "drawing" | "back"): Promise<vo
     .catch(() => {
       marked = 0;
     });
+}
+
+const CITIES_KEY = "draw:helper-cities";
+let told = { cities: "", at: 0 };
+
+/**
+ * The cities the helper has streets for, as it says itself at every ask. One
+ * started before Dec 29 says nothing and would draw a Chicago picture in New
+ * York, so the page offers only what is kept here (New York when nothing is).
+ */
+export async function helperTold(header: string | null): Promise<CityId[]> {
+  const said = (header ?? "").split(",");
+  const has = CITY_IDS.filter((c) => c === "nyc" || said.includes(c));
+  // said again now and then: another server may have heard an older helper in between
+  if (told.cities !== has.join() || Date.now() - told.at > 3 * 60_000) {
+    told = { cities: has.join(), at: Date.now() };
+    await kv()
+      ?.set(CITIES_KEY, told.cities, 90 * 86_400)
+      .catch(() => {
+        told.at = 0;
+      });
+  }
+  return has;
+}
+
+export async function helperCities(): Promise<CityId[]> {
+  const kept = (await kv()?.get(CITIES_KEY).catch(() => null)) ?? "";
+  return CITY_IDS.filter((c) => c === "nyc" || kept.split(",").includes(c));
 }
 
 /** false when we cannot tell */

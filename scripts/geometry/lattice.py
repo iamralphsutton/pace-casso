@@ -647,7 +647,7 @@ def _best_text(lines, keep, near, radius, gap_max):
 
 
 # ---------------------------------------------------------------- the city's lattices, found once
-INDEX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lattice_cache.pkl")
+INDEX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lattice_cache.pkl" if C.CITY == "nyc" else f"lattice_cache_{C.CITY}.pkl")
 INDEX_MIN_W = 1000.0     # three letters' worth of row
 _index = None
 
