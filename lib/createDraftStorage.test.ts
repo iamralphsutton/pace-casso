@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import {
   clearCreateDraft,
   draftForDrawing,
+  drawnKey,
+  unfinishedIn,
   isPickedShape,
   type CreateDraftV1,
   hasDrawing,
@@ -10,6 +12,7 @@ import {
   reconcileDraft,
   saveCreateDraft,
 } from "./createDraftStorage";
+import type { CityId } from "./cities";
 
 const store = new Map<string, string>();
 
@@ -244,18 +247,23 @@ saveCreateDraft(plain);
 assert.deepEqual(loadCreateDraft()?.drawings, {}, "drafts saved before this still open");
 
 // the DRAW button opens drawing, never the list of ready-made shapes
-const opened = (d: Partial<CreateDraftV1>) => {
+const opened = (d: Partial<CreateDraftV1>, city: CityId = "nyc") => {
   saveCreateDraft({ ...plain, ...d });
-  const o = draftForDrawing(loadCreateDraft())!;
+  const o = draftForDrawing(loadCreateDraft(), city);
   return [o.currentStep, o.sourceKind, o.selectedCityId];
 };
-assert.equal(draftForDrawing(null), null);
-assert.deepEqual(opened({ currentStep: 1, sourceKind: null }), [0, null, "manhattan"], "was on the shape list");
-assert.deepEqual(opened({ currentStep: 1, sourceKind: null, drawings }), [2, "freehand", "manhattan"]);
-assert.deepEqual(opened({ currentStep: 0, sourceKind: null, selectedCityId: "dc", drawings: { chicago: drawings.chicago! } }), [2, "freehand", "chicago"]);
-assert.deepEqual(opened({ currentStep: 4, sourceKind: "image", drawings }), [0, null, "manhattan"], "a picked shape is not a drawing");
+assert.deepEqual(draftForDrawing(null, "sf").selectedCityId, "sf");
+assert.deepEqual(opened({ currentStep: 1, sourceKind: null }), [2, "freehand", "manhattan"], "was on the shape list");
+assert.deepEqual(opened({ currentStep: 1, sourceKind: null, drawings }, "chicago"), [2, "freehand", "chicago"]);
+assert.deepEqual(opened({ currentStep: 0, sourceKind: null, selectedCityId: "dc", drawings: { chicago: drawings.chicago! } }, "dc"), [2, "freehand", "dc"], "the city picked, not the one drawn in");
+assert.deepEqual(opened({ currentStep: 0, sourceKind: null, selectedCityId: "dc", drawings: { brooklyn: drawings.chicago! } }), [2, "freehand", "brooklyn"], "Brooklyn is New York too");
+assert.deepEqual(opened({ currentStep: 4, sourceKind: "image", drawings }), [2, "freehand", "manhattan"], "a picked shape is not a drawing");
 assert.equal(isPickedShape(loadCreateDraft()), true);
-assert.deepEqual(opened({ currentStep: 2, drawings }), [2, "freehand", "manhattan"]);
+assert.deepEqual(opened({ currentStep: 6, drawings }), [6, "freehand", "manhattan"], "a finished route is still at the finish");
+assert.deepEqual(opened({ currentStep: 6, drawings }, "sf"), [2, "freehand", "sf"]);
+assert.equal(unfinishedIn(loadCreateDraft(), "nyc"), true);
+assert.equal(unfinishedIn(loadCreateDraft(), "sf"), false);
+assert.equal(drawnKey({ dc: { tap: { points: [], modes: [] } } }), drawnKey({}), "an opened map is not a drawing");
 
 clearCreateDraft();
 assert.equal(loadCreateDraft(), null);

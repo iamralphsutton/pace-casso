@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -9,9 +10,9 @@ import {
   useRef,
   useState,
 } from "react";
-
-const CREATE_INTRO_STORAGE_KEY = "pacecasso-create-intro-dismissed-v1";
 import { formatDistance } from "../lib/runnerProfile";
+import { cleanCity } from "../lib/cities";
+import { loadPickedCity } from "../lib/pickedCity";
 import type { RouteLineString } from "../lib/routeTypes";
 import type { CuratedRun } from "../lib/curatedManhattanRuns";
 import { readyRouteToLine } from "../lib/readyToRunRouteLibrary";
@@ -19,6 +20,8 @@ import { safeRouteDistanceMeters } from "../lib/routeExport";
 import {
   clearCreateDraft,
   draftForDrawing,
+  drawnKey,
+  presetsOf,
   hasDrawing,
   isPickedShape,
   cityPresetFromDraftId,
@@ -39,7 +42,6 @@ import Step3StreetSnap from "./Step3StreetSnap";
 import Step4RouteEditor from "./Step4RouteEditor";
 import Step5RouteComplete from "./Step5RouteComplete";
 import StepStrokeEdit, { type StrokeEditHandoff } from "./StepStrokeEdit";
-import StepCityGate from "./StepCityGate";
 import StepFreehandMapDraw from "./StepFreehandMapDraw";
 import StepTapRoute from "./StepTapRoute";
 import type { TapRouteState } from "../lib/tapRoute";
@@ -99,6 +101,7 @@ function normalizedContourFromRoute(
 }
 
 export default function WorkflowController() {
+  const router = useRouter();
   const [currentStep, setCurrentStep] = useState<StepNum>(0);
   const [cityPreset, setCityPreset] = useState<CityPreset>(
     () => CITY_PRESETS[DEFAULT_CITY_ID],
@@ -161,10 +164,9 @@ export default function WorkflowController() {
   const [editedRoute, setEditedRoute] = useState<RouteLineString | null>(null);
   const [finalRoute, setFinalRoute] = useState<RouteLineString | null>(null);
   const [draftHydrated, setDraftHydrated] = useState(false);
-  /** DRAW pressed with a picked shape saved: leave it saved until they really draw. */
-  const keepSavedShapeRef = useRef(false);
+  /** DRAW pressed with a picked shape saved: leave it saved until they really draw. Holds what was drawn before. */
+  const keepSavedShapeRef = useRef<string | null>(null);
   const startedRef = useRef(false);
-  const [showCreateIntro, setShowCreateIntro] = useState(false);
   const stepTitleRef = useRef<HTMLHeadingElement>(null);
 
 
@@ -178,10 +180,20 @@ export default function WorkflowController() {
     // reopens exactly what was on screen.
     const params = new URLSearchParams(window.location.search);
     const pressedDraw = params.has("draw") || params.has("new");
-    if (pressedDraw) window.history.replaceState(null, "", "/create/draw");
-    keepSavedShapeRef.current = pressedDraw && isPickedShape(saved);
-    const raw = pressedDraw ? draftForDrawing(saved) : saved;
+    const city = cleanCity(params.get("city")) ?? loadPickedCity() ?? "nyc";
+    const pressedShapes = params.has("shapes");
+    if (pressedDraw || pressedShapes) window.history.replaceState(null, "", "/create/draw");
+    keepSavedShapeRef.current = pressedDraw && isPickedShape(saved) ? drawnKey(saved?.drawings ?? {}) : null;
+    const raw = pressedDraw ? draftForDrawing(saved, city) : saved;
     setDrawings(raw?.drawings ?? {});
+    if (pressedShapes) {
+      const id = presetsOf(city)[0];
+      setSelectedCityId(id);
+      setCityPreset(cityPresetFromDraftId(id));
+      setCurrentStep(1);
+      setDraftHydrated(true);
+      return;
+    }
     setFreehandStyle(raw?.freehandStyle ?? "tap");
     // Photo routes are made on /draw now. A saved draft still sitting in the
     // old photo-tracing steps (before a route exists) can't be resumed.
@@ -223,30 +235,16 @@ export default function WorkflowController() {
     setDraftHydrated(true);
   }, []);
 
+  // The city is picked on the Create page (Dec 29): no city page of its own here.
+  // After the save below, so what was drawn is kept.
   useEffect(() => {
-    try {
-      setShowCreateIntro(
-        typeof window !== "undefined" &&
-          window.localStorage.getItem(CREATE_INTRO_STORAGE_KEY) !== "1",
-      );
-    } catch {
-      setShowCreateIntro(true);
-    }
-  }, []);
-
-  const dismissCreateIntro = useCallback(() => {
-    try {
-      window.localStorage.setItem(CREATE_INTRO_STORAGE_KEY, "1");
-    } catch {
-      /* ignore quota / private mode */
-    }
-    setShowCreateIntro(false);
-  }, []);
+    if (draftHydrated && currentStep === 0) router.replace("/create");
+  }, [draftHydrated, currentStep, router]);
 
   useLayoutEffect(() => {
     if (!draftHydrated) return;
-    if (currentStep > 0) keepSavedShapeRef.current = false;
-    if (keepSavedShapeRef.current) return;
+    if (currentStep > 2 || drawnKey(drawings) !== keepSavedShapeRef.current) keepSavedShapeRef.current = null;
+    if (keepSavedShapeRef.current !== null) return;
     // Right away (a layout effect, no pause): tapping Home straight after a
     // line must not lose that line.
     const hasProgress =
@@ -333,11 +331,6 @@ export default function WorkflowController() {
     setCurrentStep(0);
   }, [resetWorkflowData]);
 
-  const handleSelectCityId = useCallback((id: string) => {
-    setSelectedCityId(id);
-    const p = CITY_PRESETS[id];
-    if (p) setCityPreset(p);
-  }, []);
   const handlePickReadyRoute = useCallback(
     (run: CuratedRun) => {
       const route = readyRouteToLine(run);
@@ -509,7 +502,7 @@ export default function WorkflowController() {
               type="button"
               onClick={handleStartOver}
               className="pace-tap order-2 shrink-0 rounded border-2 border-pace-line bg-pace-white px-3 py-1 font-bebas text-[11px] tracking-[0.14em] text-pace-muted uppercase transition hover:border-pace-ink hover:text-pace-ink sm:px-4 sm:py-1.5 sm:text-xs lg:order-3"
-              aria-label="Start over — clear saved draft and return to city selection"
+              aria-label="Start over — clear what is saved and pick a city"
             >
               Start Over
             </button>
@@ -568,67 +561,6 @@ export default function WorkflowController() {
       </header>
 
       <section className="pace-create-surface flex min-h-0 flex-1 flex-col">
-        {draftHydrated &&
-        currentStep === 0 &&
-        showCreateIntro ? (
-          <div
-            className="border-b-2 border-pace-yellow/50 bg-pace-white px-[clamp(1rem,4vw,2.5rem)] py-4 shadow-sm"
-            role="region"
-            aria-label="Getting started"
-          >
-            <div className="mx-auto flex max-w-5xl flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
-              <div className="min-w-0 flex-1">
-                <p className="font-bebas text-base tracking-[0.12em] text-pace-ink">
-                  First time here?
-                </p>
-                <ul className="mt-2 space-y-1.5 pl-4 text-xs leading-relaxed text-pace-muted [list-style-type:disc]">
-                  <li>
-                    Pick a city and draw on the map.
-                  </li>
-                  <li>
-                    We put it on real streets. Tweak it if you like.
-                  </li>
-                  <li>
-                    It saves as you go, in this browser.
-                  </li>
-                </ul>
-                <p className="mt-3 text-xs text-pace-muted">
-                  <Link
-                    href="/help"
-                    className="font-semibold text-pace-blue underline-offset-2 hover:underline"
-                  >
-                    Help
-                  </Link>{" "}
-                  is here if you get stuck.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={dismissCreateIntro}
-                className="shrink-0 rounded-lg border border-pace-line bg-pace-warm px-4 py-2 font-bebas text-sm tracking-[0.12em] text-pace-ink transition hover:border-pace-yellow hover:bg-pace-white"
-              >
-                Got it
-              </button>
-            </div>
-          </div>
-        ) : null}
-        {currentStep === 0 && (
-          <StepCityGate
-            selectedCityId={selectedCityId}
-            onSelectCityId={handleSelectCityId}
-            onContinue={() => {
-              setSourceKind("freehand");
-              setContourCoordinates(null);
-              setUploadedImageBase64(null);
-              setUploadedImageName(null);
-              setSketchApproved(true);
-              clearPlacedRouteData();
-              setCurrentStep(2);
-            }}
-            onPickShape={() => setCurrentStep(1)}
-          />
-        )}
-
         {currentStep === 1 && (
           <StepSourceChoice
             onBack={() => setCurrentStep(0)}

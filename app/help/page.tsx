@@ -1,10 +1,10 @@
 import Link from "next/link";
 import MarketingNav from "../../components/MarketingNav";
 import SiteFooter from "../../components/SiteFooter";
-import { CITY_PRESETS } from "../../lib/cityPresets";
+import { CITIES } from "../../lib/cities";
 
 export default function HelpPage() {
-  const cityLabels = Object.values(CITY_PRESETS).map((p) => p.label);
+  const cityLabels = Object.values(CITIES).map((c) => c.name);
 
   return (
     <>
@@ -89,7 +89,7 @@ export default function HelpPage() {
 
           <Section title="Where do I start?">
             <p>
-              Hit <Link href="/create" className="font-semibold text-pace-blue underline-offset-2 hover:underline">Create</Link>, then{" "}
+              Hit <Link href="/create" className="font-semibold text-pace-blue underline-offset-2 hover:underline">Create</Link>, pick your city, then{" "}
               <strong className="text-pace-ink">Draw</strong>. Tap the map and the route follows the streets. Want to draw anywhere? Switch to{" "}
               <strong className="text-pace-ink">Freehand</strong>.
             </p>

@@ -1,5 +1,6 @@
 import type { RouteLineString } from "./routeTypes";
 import type { LegMode, TapRouteState } from "./tapRoute";
+import type { CityId } from "./cities";
 import type { CityPreset } from "./cityPresets";
 import { CITY_PRESETS, DEFAULT_CITY_ID } from "./cityPresets";
 
@@ -124,32 +125,47 @@ export function isPickedShape(d: CreateDraftV1 | null): boolean {
   return d?.sourceKind === "image" && d.currentStep >= 4;
 }
 
+/** the map presets of a city on the Create page: New York is two here */
+export const presetsOf = (city: CityId): string[] => (city === "nyc" ? ["manhattan", "brooklyn"] : [city]);
+
+/** something was drawn in this city, or a route is waiting at the finish there */
+export function unfinishedIn(d: CreateDraftV1 | null, city: CityId): boolean {
+  if (!d) return false;
+  const ids = presetsOf(city);
+  return ids.some((id) => hasDrawing({ [id]: d.drawings?.[id] ?? {} })) || (d.sourceKind === "freehand" && d.currentStep >= 4 && ids.includes(d.selectedCityId));
+}
+
+/** what is drawn so far, without the empty entries a freshly opened map leaves */
+export const drawnKey = (drawings: Drawings): string =>
+  JSON.stringify(Object.entries(drawings).filter(([id, d]) => hasDrawing({ [id]: d })));
+
 /**
- * What the DRAW button opens. Always drawing: your own drawing if there is
- * one, else the city list. Never the list of ready-made shapes, nor a shape
- * picked from it, just because that was open last.
+ * What the DRAW button opens: the map of the city picked on the Create page,
+ * with your own drawing there if you have one. Never the list of ready-made
+ * shapes, nor a shape picked from it, just because that was open last.
+ * Drawings in other cities stay saved.
  */
-export function draftForDrawing(d: CreateDraftV1 | null): CreateDraftV1 | null {
-  if (!d || d.sourceKind === "freehand") return d;
-  const blank: CreateDraftV1 = {
-    ...d,
-    currentStep: 0,
-    sourceKind: null,
+export function draftForDrawing(d: CreateDraftV1 | null, city: CityId): CreateDraftV1 {
+  const ids = presetsOf(city);
+  if (d?.sourceKind === "freehand" && d.currentStep >= 2 && ids.includes(d.selectedCityId)) return d;
+  const last = d && ids.includes(d.selectedCityId) ? d.selectedCityId : ids[0];
+  const drawn = [last, ...ids].find((id) => hasDrawing({ [id]: d?.drawings?.[id] ?? {} }));
+  return {
+    version: 1,
+    updatedAt: new Date().toISOString(),
+    currentStep: 2,
+    selectedCityId: drawn ?? last,
+    sourceKind: "freehand",
     contourCoordinates: null,
-    sketchApproved: false,
+    sketchApproved: true,
     anchorLocation: null,
     snappedRoute: null,
     editedRoute: null,
     finalRoute: null,
     uploadedImageBase64: null,
+    drawings: d?.drawings,
+    freehandStyle: d?.freehandStyle,
   };
-  // the picked shape is still saved; stop at the city list, so a tap on DRAW
-  // alone does not replace it
-  if (isPickedShape(d)) return blank;
-  const drawn = (id: string) => hasDrawing({ [id]: d.drawings?.[id] ?? {} });
-  const city = drawn(d.selectedCityId) ? d.selectedCityId : Object.keys(d.drawings ?? {}).find(drawn);
-  if (!city) return blank;
-  return { ...blank, currentStep: 2, sourceKind: "freehand", sketchApproved: true, selectedCityId: city };
 }
 
 function validConnectorSegmentIndices(

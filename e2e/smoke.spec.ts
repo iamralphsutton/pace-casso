@@ -132,8 +132,8 @@ test.describe("smoke", () => {
     await page.goto("/create");
     await expect(page.getByRole("link", { name: /^Draw / })).toBeVisible();
     await page.getByRole("link", { name: /^Upload A logo/ }).click();
-    await expect(page).toHaveURL(/\/draw$/);
-    await expect(page.getByText("New York City only for now.")).toBeVisible();
+    await expect(page).toHaveURL(/\/draw\?city=nyc$/);
+    await expect(page.getByText("Running in New York City.")).toBeVisible();
     await expect(page.getByText("Choose picture")).toBeVisible();
   });
 
@@ -165,18 +165,20 @@ test.describe("smoke", () => {
 
   test("draw goes from the city straight to the map, and back", async ({ page }) => {
     await page.goto("/create");
+    await page.getByLabel("Where are you running?").selectOption("Chicago");
+    // the helper here has said nothing, so it only has New York
+    await expect(page.getByText("Not in Chicago yet.")).toHaveCount(2);
     await page.getByRole("link", { name: /^Draw / }).click();
-    await page.locator("#city-picker").selectOption("chicago", { timeout: 30_000 });
-    await page.getByRole("button", { name: /^Draw in Chicago/ }).click();
     await expect(page.locator(".leaflet-container")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/^Chicago/).first()).toBeVisible();
     await page.getByRole("button", { name: "Back", exact: true }).click();
-    await expect(page.locator("#city-picker")).toBeVisible();
+    await expect(page).toHaveURL(/\/create$/);
+    await expect(page.getByLabel("Where are you running?")).toHaveValue("chicago");
   });
 
   test("a drawing is still there after leaving, until Start over", async ({ page }) => {
-    await page.goto("/create/draw");
-    await page.getByRole("button", { name: /^Draw in/ }).click({ timeout: 30_000 });
-    await page.getByRole("button", { name: "Freehand", exact: true }).click();
+    await page.goto("/create/draw?draw=1");
+    await page.getByRole("button", { name: "Freehand", exact: true }).click({ timeout: 30_000 });
     const map = (await page.locator(".leaflet-container").boundingBox())!;
     await page.mouse.move(map.x + map.width * 0.5, map.y + map.height * 0.5);
     await page.mouse.down();
@@ -184,20 +186,26 @@ test.describe("smoke", () => {
     await page.mouse.up();
     await expect(page.locator(".pace-otg-point")).toHaveCount(2);
     await page.goto("/");
+    // another city starts empty and costs nothing here
     await page.goto("/create");
-    await page.getByRole("link", { name: /^Draw / }).click();
+    await page.getByLabel("Where are you running?").selectOption("Washington, DC");
+    await page.getByRole("link", { name: /^Draw Draw your own/ }).click();
+    await expect(page.locator(".leaflet-container")).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator(".pace-otg-point")).toHaveCount(0);
+    await page.goto("/create");
+    await page.getByLabel("Where are you running?").selectOption("New York City");
+    await page.getByRole("link", { name: /^Draw Your last drawing/ }).click();
     await expect(page.locator(".pace-otg-point")).toHaveCount(2, { timeout: 30_000 });
     await page.getByRole("button", { name: /start over/i }).first().click();
-    await page.getByRole("button", { name: /^Draw in/ }).click();
+    await page.getByRole("link", { name: /^Draw / }).click();
     await expect(page.locator(".leaflet-container")).toBeVisible({ timeout: 30_000 });
     await expect(page.locator(".pace-otg-point")).toHaveCount(0);
   });
 
   test("a drawn route can be saved for later", async ({ page }) => {
     // no routing service here: the line itself is the route
-    await page.goto("/create/draw");
-    await page.getByRole("button", { name: /^Draw in/ }).click({ timeout: 30_000 });
-    await page.getByRole("button", { name: "Freehand", exact: true }).click();
+    await page.goto("/create/draw?draw=1");
+    await page.getByRole("button", { name: "Freehand", exact: true }).click({ timeout: 30_000 });
     const map = (await page.locator(".leaflet-container").boundingBox())!;
     await page.mouse.move(map.x + map.width * 0.4, map.y + map.height * 0.4);
     await page.mouse.down();
@@ -251,14 +259,14 @@ test.describe("smoke", () => {
   });
 
   test("ready-made shapes are still there", async ({ page }) => {
-    await page.goto("/create/draw");
-    await page.getByRole("button", { name: /ready-made shape/ }).click({ timeout: 30_000 });
-    await expect(page.getByText("Ready-to-run artwork")).toBeVisible();
+    await page.goto("/create");
+    await page.getByRole("link", { name: /ready-made shape/ }).click();
+    await expect(page.getByText("Ready-to-run artwork")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText("Starter shapes")).toBeVisible();
     // having looked at them, DRAW still means drawing
     await page.goto("/create");
     await page.getByRole("link", { name: /^Draw / }).click();
-    await expect(page.locator("#city-picker")).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator(".leaflet-container")).toBeVisible({ timeout: 30_000 });
   });
 
   test("like and follow need a profile, then fill the feed", async ({ page }) => {

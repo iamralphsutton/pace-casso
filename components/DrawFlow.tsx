@@ -4,7 +4,8 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CITIES, type CityId } from "../lib/cities";
+import { CITIES, cleanCity, type CityId } from "../lib/cities";
+import { loadPickedCity } from "../lib/pickedCity";
 import { pickIndex, rankDrawRoutes, routesScored, RUNNABLE_KM, shortRunIndex, sortDrawRoutes, type DrawSort } from "../lib/drawRouteSort";
 import { formatDistance, formatDuration, useRunnerProfile, withMiles } from "../lib/runnerProfile";
 import { handOver, onTouchScreen } from "../lib/handOver";
@@ -264,10 +265,14 @@ async function downloadShare(
  */
 /** mail: can the site send email? */
 export default function DrawFlow({ mail, cities }: { mail: boolean; /** where we can draw right now (lib/helperSeen.ts) */ cities: CityId[] }) {
-  const [city, setCity] = useState<CityId>(cities[0] ?? "nyc");
   const router = useRouter();
   const params = useSearchParams();
   const jobId = params.get("job");
+  // the city picked on the Create page: in the link, else the last one picked
+  const [lastCity, setLastCity] = useState<CityId | null>(null);
+  useEffect(() => setLastCity(loadPickedCity()), []);
+  const wanted = cleanCity(params.get("city")) ?? lastCity ?? "nyc";
+  const city = cities.includes(wanted) ? wanted : "nyc";
   /** came in through TEXT: type words instead of choosing a picture */
   const textOnly = params.has("words");
   const [profile] = useRunnerProfile();
@@ -793,22 +798,14 @@ export default function DrawFlow({ mail, cities }: { mail: boolean; /** where we
         {textOnly ? "Run your words" : "Upload a picture"}
       </h1>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-pace-muted">
-        {cities.length > 1 ? null : <strong className="font-semibold text-pace-ink">New York City only for now. </strong>}
+        <strong className="font-semibold text-pace-ink">Running in {CITIES[city].name}.</strong>{" "}
+        <Link href="/create" className="pace-tap text-pace-blue underline underline-offset-2">
+          Change city
+        </Link>
+        <br />
         {textOnly ? "Fewer letters, shorter run." : "Bold and simple works best."}
       </p>
       <div className="mt-6 flex flex-col gap-5 rounded-xl border border-pace-line bg-pace-white p-5">
-        {cities.length > 1 ? (
-          <label className="flex flex-wrap items-center gap-3 text-sm font-semibold">
-            City
-            <select value={city} onChange={(e) => setCity(e.target.value as CityId)} className="min-h-11 rounded border border-pace-line bg-pace-white px-3 py-2 text-base font-normal">
-              {cities.map((c) => (
-                <option key={c} value={c}>
-                  {CITIES[c].name}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : null}
         {textOnly ? (
           <form
             onSubmit={(e) => {
@@ -837,7 +834,7 @@ export default function DrawFlow({ mail, cities }: { mail: boolean; /** where we
                 maxLength={NAME_ROW}
                 autoComplete="off"
                 onChange={(e) => setName(e.target.value)}
-                placeholder="RUN NYC"
+                placeholder="RUN FAST"
                 className="block w-56 max-w-full rounded border border-pace-line px-3 py-2 text-base font-normal uppercase"
               />
               <button
