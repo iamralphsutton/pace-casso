@@ -336,13 +336,13 @@ test.describe("smoke", () => {
 
   test("the gallery shows one city at a time", async ({ page }) => {
     await page.goto("/gallery");
-    await page.getByLabel("City", { exact: true }).selectOption("Chicago");
+    await page.getByLabel("Where are you running?").selectOption("Chicago");
     await expect(page.getByRole("heading", { name: "Martini", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Lightning Bolt" })).toHaveCount(0);
     // no tabs for other cities either
     await expect(page.getByRole("heading", { name: "Chicago Heart" })).toBeVisible();
     await expect(page.getByLabel("Chicago Heart: pick a length")).toHaveCount(0);
-    await page.getByLabel("City", { exact: true }).selectOption("Any city");
+    await page.getByLabel("Where are you running?").selectOption("All cities");
     await expect(page.getByRole("heading", { name: "Lightning Bolt" })).toBeVisible();
     // six tabs on one card must scroll inside it, not push the page sideways
     await page.setViewportSize({ width: 360, height: 800 });

@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import type { Kv } from "./kv";
 import { getRun } from "./allRuns";
+import { CITIES, cityAt } from "./cities";
 import type { CuratedRun } from "./curatedManhattanRuns";
 import { approvedEntry, entriesOf, entryPoints, listEntries, removeAllOf, routePrint, takeBack, type GalleryEntry } from "./galleryStore";
 import { followerCount, GALLERY, likesOf, removeSocial, runId } from "./social";
@@ -282,7 +283,7 @@ export async function runnersGallery(kv: Kv, max = 60, not?: string): Promise<Cu
         id: e.id,
         title: e.title,
         icon: "",
-        area: "New York",
+        area: CITIES[cityAt(coords[0]) ?? "nyc"].short,
         blurb: `Made by ${user.name}.`,
         distanceKm: e.km,
         coords,

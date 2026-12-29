@@ -1,10 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { CuratedRun } from "../lib/curatedManhattanRuns";
 import { CITIES, cityAt, CITY_IDS, type CityId } from "../lib/cities";
 import { KM_PER_MI } from "../lib/distance";
 import { AREAS, browse, GALLERY, LENGTHS, SORTS, TOO_FAR_KM, type Length, type Sort } from "../lib/galleryBrowse";
+import { loadPickedCity, savePickedCity } from "../lib/pickedCity";
 import { groupRuns } from "../lib/runGroups";
 import type { LatLng } from "../lib/turnCues";
 import RunStack from "./RunStack";
@@ -16,10 +17,14 @@ const menu = "min-h-11 cursor-pointer border-0 border-b-2 border-pace-line bg-tr
 
 const HOME = "your zip code";
 
-export default function GalleryBrowser({ runs, signedIn, home }: { runs: GalleryRun[]; signedIn: boolean; /** where the zip code on their profile is */ home: LatLng | null }) {
+export default function GalleryBrowser({ runs, signedIn, home, children }: { runs: GalleryRun[]; signedIn: boolean; /** between the city and the list */ children?: ReactNode; /** where the zip code on their profile is */ home: LatLng | null }) {
   const [sort, setSort] = useState<Sort>("liked");
   const [length, setLength] = useState<Length>("any");
   const [city, setCity] = useState<CityId | null>(null);
+  // the city picked here or on the Create page, unless the link is to one route: that one must be on the page
+  useEffect(() => {
+    if (!window.location.hash) setCity(loadPickedCity());
+  }, []);
   const [from, setFrom] = useState<{ at: LatLng; name: string } | null>(null);
   const [asking, setAsking] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -72,8 +77,34 @@ export default function GalleryBrowser({ runs, signedIn, home }: { runs: Gallery
   const cities = CITY_IDS.filter((c) => runs.some((r) => cityAt(r.coords[0]) === c));
   return (
     <>
-      {/* two plain menus: eight buttons here were too much (Ralph, Dec 29) */}
-      <div className="mt-6 flex flex-wrap gap-x-5 gap-y-1">
+      {/* the city first and large, as on the Create page (Ralph, Dec 29); the closest ones pick it by themselves */}
+      {sort !== "near" && cities.length > 1 ? (
+        <div className="mt-5">
+          <label htmlFor="gallery-city" className="block text-base font-semibold">
+            Where are you running?
+          </label>
+          <select
+            id="gallery-city"
+            value={city ?? ""}
+            onChange={(e) => {
+              const next = (e.target.value || null) as CityId | null;
+              setCity(next);
+              if (next) savePickedCity(next);
+            }}
+            className="mt-2 min-h-12 w-full max-w-xs rounded-lg border-2 border-pace-yellow bg-pace-white px-3 py-2 text-lg font-semibold text-pace-ink"
+          >
+            <option value="">All cities</option>
+            {cities.map((c) => (
+              <option key={c} value={c}>
+                {CITIES[c].name}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
+      {children}
+      {/* plain menus: eight buttons here were too much (Ralph, Dec 29) */}
+      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1">
         <select aria-label="Sort by" value={sort} onChange={(e) => pickSort(e.target.value as Sort)} className={menu}>
           {(Object.keys(SORTS) as Sort[]).map((s) => (
             <option key={s} value={s}>
@@ -88,17 +119,6 @@ export default function GalleryBrowser({ runs, signedIn, home }: { runs: Gallery
             </option>
           ))}
         </select>
-        {/* the closest ones pick the city by themselves */}
-        {sort !== "near" && cities.length > 1 ? (
-          <select aria-label="City" value={city ?? ""} onChange={(e) => setCity((e.target.value || null) as CityId | null)} className={menu}>
-            <option value="">Any city</option>
-            {cities.map((c) => (
-              <option key={c} value={c}>
-                {CITIES[c].short}
-              </option>
-            ))}
-          </select>
-        ) : null}
         {sort === "near" ? (
           <select
             aria-label="Closest to"

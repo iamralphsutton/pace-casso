@@ -51,14 +51,14 @@ export default async function GalleryPage() {
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-pace-muted">
             Real routes on real streets. Pick one and go.
           </p>
-          <p className="mt-4 max-w-2xl rounded border-l-2 border-pace-yellow bg-pace-white px-3 py-2 text-sm">
-            Want something for your miles?{" "}
-            <Link href="/rewards" className="font-semibold text-pace-blue underline underline-offset-2">
-              Run a logo, get a reward
-            </Link>
-          </p>
-
-          <GalleryBrowser runs={runs} signedIn={Boolean(viewer)} home={viewer?.home ?? null} />
+          <GalleryBrowser runs={runs} signedIn={Boolean(viewer)} home={viewer?.home ?? null}>
+            <p className="mt-5 max-w-2xl rounded border-l-2 border-pace-yellow bg-pace-white px-3 py-2 text-sm">
+              Want something for your miles?{" "}
+              <Link href="/rewards" className="font-semibold text-pace-blue underline underline-offset-2">
+                Run a logo, get a reward
+              </Link>
+            </p>
+          </GalleryBrowser>
 
           <p id="runners" className="mt-10 scroll-mt-28 text-sm text-pace-muted">
             Made one yourself?{" "}
