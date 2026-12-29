@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "app/api/daily/route.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "daily": {
+      "schedule": "0 17 * * *",
+      "timezone": "America/New_York",
+      "function": "api/daily"
+    }
+  }
+}
