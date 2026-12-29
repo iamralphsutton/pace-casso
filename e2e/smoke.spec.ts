@@ -283,20 +283,28 @@ test.describe("smoke", () => {
     await expect(mine).toHaveCount(1);
   });
 
+  test("the installed app opens the home page", async ({ page, request }) => {
+    const app = await (await request.get("/manifest.webmanifest")).json();
+    expect(app.short_name).toBe("Pace Casso");
+    for (const icon of app.icons) expect((await request.get(icon.src)).status()).toBe(200);
+    await page.goto(app.start_url);
+    await expect(page).toHaveURL(/\/landing\.html$/);
+  });
+
   test("the gallery sorts, filters and finds what is close", async ({ page, context }) => {
     await context.grantPermissions(["geolocation"]);
     await context.setGeolocation({ latitude: 40.7756, longitude: -73.915 });
     await page.goto("/gallery");
     const first = page.locator("h3").first();
-    await page.getByRole("button", { name: "Shortest" }).click();
+    await page.getByLabel("Sort by").selectOption("Shortest");
     await expect(first).toHaveText("Lightning Bolt");
-    await page.getByRole("button", { name: "Closest to me" }).click();
+    await page.getByLabel("Sort by").selectOption("Closest to me");
     await expect(first).toHaveText("Astoria Heart");
     await expect(page.getByText(/mi from you/).first()).toBeVisible();
     await page.getByLabel("Closest to").selectOption("Bay Ridge");
     await expect(first).toHaveText("Bay Ridge Star");
-    await page.getByRole("button", { name: "Under 5 mi" }).click();
-    await expect(page.getByText(/^\d+ routes$/)).toBeVisible();
+    await page.getByLabel("Length").selectOption("Under 5 mi");
+    await expect(page.getByText(/^\d+ routes$/)).toBeAttached();
     await expect(page.getByRole("heading", { name: "Umbrella" })).toHaveCount(0);
     await page.getByTitle("Preview Bay Ridge Star on the map").click();
     await expect(page.getByRole("link", { name: /See where it starts/ })).toBeVisible();

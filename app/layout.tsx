@@ -46,7 +46,7 @@ export const metadata: Metadata = {
     template: "%s · PaceCasso",
   },
   description: siteDescription,
-  appleWebApp: { title: "PaceCasso", statusBarStyle: "default" },
+  appleWebApp: { title: "Pace Casso", statusBarStyle: "default" },
   openGraph: {
     type: "website",
     locale: "en_US",

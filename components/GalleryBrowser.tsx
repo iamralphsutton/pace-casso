@@ -10,8 +10,7 @@ import { LikeButton } from "./SocialButtons";
 
 export type GalleryRun = CuratedRun & { likes: number; liked: boolean; own: boolean };
 
-const chip = (on: boolean) =>
-  `min-h-11 rounded border px-3 py-2 font-bebas text-sm tracking-[0.08em] transition ${on ? "border-pace-blue bg-pace-blue text-white" : "border-pace-line bg-pace-white text-pace-ink hover:border-pace-blue"}`;
+const menu = "min-h-11 cursor-pointer border-0 border-b-2 border-pace-line bg-transparent py-2 pr-1 text-base font-medium text-pace-ink hover:border-pace-ink";
 
 export default function GalleryBrowser({ runs, signedIn }: { runs: GalleryRun[]; signedIn: boolean }) {
   const [sort, setSort] = useState<Sort>("liked");
@@ -23,11 +22,16 @@ export default function GalleryBrowser({ runs, signedIn }: { runs: GalleryRun[];
   const turn = useRef(0);
 
   const pickSort = (s: Sort) => {
-    const mine = ++turn.current;
+    turn.current++;
     setSort(s);
     setNote(null);
     setAsking(false);
-    if (s !== "near" || from) return;
+    if (s === "near" && !from) findMe();
+  };
+  const findMe = () => {
+    const mine = ++turn.current;
+    setFrom(null);
+    setNote(null);
     const no = "Couldn't get your location. Pick an area instead.";
     if (!navigator.geolocation) return setNote(no);
     setAsking(true);
@@ -59,44 +63,39 @@ export default function GalleryBrowser({ runs, signedIn }: { runs: GalleryRun[];
   const found = browse(runs, { sort, length, from: sort === "near" ? (from?.at ?? null) : null });
   return (
     <>
-      <div className="mt-6 space-y-3 rounded-xl border border-pace-line bg-pace-white p-4">
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" role="group" aria-label="Sort by">
+      {/* two plain menus: eight buttons here were too much (Ralph, Dec 29) */}
+      <div className="mt-6 flex flex-wrap gap-x-5 gap-y-1">
+        <select aria-label="Sort by" value={sort} onChange={(e) => pickSort(e.target.value as Sort)} className={menu}>
           {(Object.keys(SORTS) as Sort[]).map((s) => (
-            <button key={s} type="button" aria-pressed={sort === s} onClick={() => pickSort(s)} className={chip(sort === s)}>
+            <option key={s} value={s}>
               {SORTS[s]}
-            </button>
+            </option>
           ))}
-        </div>
-        {sort === "near" ? (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-            <label className="flex items-center gap-2">
-              <span>Closest to</span>
-              <select
-                value={from && from.name !== "you" ? from.name : ""}
-                onChange={(e) => (e.target.value ? pickArea(e.target.value) : (setFrom(null), setNote("Pick an area, or tap Closest to me again.")))}
-                className="min-h-11 rounded border border-pace-line bg-pace-white px-2 text-base"
-              >
-                <option value="">{from?.name === "you" ? "Where I am" : "Pick an area"}</option>
-                {AREAS.map((a) => (
-                  <option key={a.name}>{a.name}</option>
-                ))}
-              </select>
-            </label>
-            <p role="status" className="text-pace-muted">
-              {asking ? "Finding you…" : (note ?? "Your location stays on your phone or computer.")}
-            </p>
-          </div>
-        ) : null}
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" role="group" aria-label="Length">
+        </select>
+        <select aria-label="Length" value={length} onChange={(e) => setLength(e.target.value as Length)} className={menu}>
           {(Object.keys(LENGTHS) as Length[]).map((l) => (
-            <button key={l} type="button" aria-pressed={length === l} onClick={() => setLength(l)} className={chip(length === l)}>
+            <option key={l} value={l}>
               {LENGTHS[l].label}
-            </button>
+            </option>
           ))}
-        </div>
+        </select>
+        {sort === "near" ? (
+          <select
+            aria-label="Closest to"
+            value={from?.name ?? (asking ? "you" : "")}
+            onChange={(e) => (e.target.value === "you" ? findMe() : pickArea(e.target.value))}
+            className={menu}
+          >
+            {from || asking ? null : <option value="">Pick an area</option>}
+            <option value="you">Where I am</option>
+            {AREAS.map((a) => (
+              <option key={a.name}>{a.name}</option>
+            ))}
+          </select>
+        ) : null}
       </div>
-      <p role="status" className="mt-4 text-sm text-pace-muted">
-        {found.length} {found.length === 1 ? "route" : "routes"}
+      <p role="status" className={asking || note ? "mt-1 text-sm text-pace-muted" : "sr-only"}>
+        {asking ? "Finding you…" : (note ?? `${found.length} ${found.length === 1 ? "route" : "routes"}`)}
       </p>
       <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {found.map((run) => (

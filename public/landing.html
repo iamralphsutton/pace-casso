@@ -16,10 +16,10 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="description" content="Turn a picture into a run. Upload it or draw your own, and PaceCasso puts it on real streets. Then go run it." />
     <link rel="icon" href="/pacelogo.png" type="image/png" />
-    <link rel="apple-touch-icon" href="/app-icon-180.png" />
+    <link rel="apple-touch-icon" href="/app-icon-180.png?v=2" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#ffffff" />
-    <meta name="apple-mobile-web-app-title" content="PaceCasso" />
+    <meta name="apple-mobile-web-app-title" content="Pace Casso" />
     <script src="/install.js"></script>
     <style>
       .nav__links button { font: inherit; letter-spacing: inherit; text-transform: inherit; color: #1d6fd8; background: none; border: 0; padding: 0; cursor: pointer; }
@@ -1341,34 +1341,38 @@
       }
 
       footer {
-        padding: 1.5rem;
+        padding: 2rem 1.25rem;
         text-align: center;
-        font-size: 0.75rem;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: var(--muted);
+        font-size: 1rem;
+        color: var(--ink);
         border-top: 1px solid var(--line);
         background: var(--bg-warm);
       }
 
+      .footer__links {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.25rem 1.25rem;
+        max-width: 48rem;
+        margin: 0 auto 0.75rem;
+      }
+
+      /* dark on cream: yellow was too pale to read here (Ralph, Dec 29) */
       footer a {
-        color: var(--yellow);
+        color: var(--ink);
         text-decoration: none;
       }
 
       footer a:hover {
-        color: var(--ink);
+        text-decoration: underline;
       }
 
       /* touch screens: the footer links were 16 px tall, too small for a thumb */
       @media (any-pointer: coarse), (max-width: 639px) {
-        footer {
-          line-height: 2.75rem;
-        }
-
         footer a {
           display: inline-block;
-          padding: 0 0.4rem;
+          line-height: 2.75rem;
         }
       }
 
@@ -1729,17 +1733,18 @@
     </section>
 
     <footer>
-      © PaceCasso ·
-      <a href="/gallery">Gallery</a> ·
-      <a href="/how">How it works</a> ·
-      <a href="/community">Community</a> ·
-      <a href="/sponsors">Sponsors</a> ·
-      <a href="/help">Help</a> ·
-      <a href="/privacy">Privacy</a> ·
-      <a href="/privacy#disclaimer">Disclaimer</a> ·
-      <a href="/contact">Contact</a> ·
-      <a href="https://www.tiktok.com/@pacecasso" target="_blank" rel="noopener noreferrer">TikTok</a>
-      · Design. Run. Repeat.
+      <div class="footer__links">
+        <a href="/gallery">Gallery</a>
+        <a href="/how">How it works</a>
+        <a href="/community">Community</a>
+        <a href="/sponsors">Sponsors</a>
+        <a href="/help">Help</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/privacy#disclaimer">Disclaimer</a>
+        <a href="/contact">Contact</a>
+        <a href="https://www.tiktok.com/@pacecasso" target="_blank" rel="noopener noreferrer">TikTok</a>
+      </div>
+      © PaceCasso · Design. Run. Repeat.
     </footer>
 
     <script>
