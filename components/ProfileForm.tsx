@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Avatar } from "./PcrCard";
 
-export type Details = { name: string; email: string; city: string; /** undefined = leave it as it is */ photo?: string | null };
+export type Details = { name: string; email: string; city: string; zip: string; /** undefined = leave it as it is */ photo?: string | null };
 
 const SIZE = 256;
 
@@ -36,7 +36,7 @@ export default function ProfileForm({
   onSave,
   onCancel,
 }: {
-  start: { name: string; email: string; city: string };
+  start: { name: string; email: string; city: string; zip: string };
   startPhoto: string | null;
   busy: boolean;
   button: string;
@@ -105,6 +105,22 @@ export default function ProfileForm({
           Home city <span className="font-normal text-pace-muted">(optional)</span>
         </label>
         <input id="profile-city" maxLength={40} autoComplete="address-level2" value={d.city} onChange={(e) => set({ city: e.target.value })} className={input} />
+      </div>
+      <div>
+        <label htmlFor="profile-zip" className="block text-xs font-semibold">
+          Zip code <span className="font-normal text-pace-muted">(optional, private, finds runs close to you)</span>
+        </label>
+        <input
+          id="profile-zip"
+          inputMode="numeric"
+          maxLength={10}
+          pattern="\s*[0-9]{5}(-[0-9]{4})?\s*"
+          title="Five numbers, like 11211"
+          autoComplete="postal-code"
+          value={d.zip}
+          onChange={(e) => set({ zip: e.target.value })}
+          className={input}
+        />
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={busy} className="pace-btn-primary px-6 py-3 text-sm disabled:opacity-60">

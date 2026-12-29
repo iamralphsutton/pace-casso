@@ -4,15 +4,18 @@ import { useRef, useState } from "react";
 import type { CuratedRun } from "../lib/curatedManhattanRuns";
 import { KM_PER_MI } from "../lib/distance";
 import { AREAS, browse, GALLERY, LENGTHS, SORTS, TOO_FAR_KM, type Length, type Sort } from "../lib/galleryBrowse";
+import { groupRuns } from "../lib/runGroups";
 import type { LatLng } from "../lib/turnCues";
-import CuratedRunCard from "./CuratedRunCard";
+import RunStack from "./RunStack";
 import { LikeButton } from "./SocialButtons";
 
 export type GalleryRun = CuratedRun & { likes: number; liked: boolean; own: boolean };
 
 const menu = "min-h-11 cursor-pointer border-0 border-b-2 border-pace-line bg-transparent py-2 pr-1 text-base font-medium text-pace-ink hover:border-pace-ink";
 
-export default function GalleryBrowser({ runs, signedIn }: { runs: GalleryRun[]; signedIn: boolean }) {
+const HOME = "your zip code";
+
+export default function GalleryBrowser({ runs, signedIn, home }: { runs: GalleryRun[]; signedIn: boolean; /** where the zip code on their profile is */ home: LatLng | null }) {
   const [sort, setSort] = useState<Sort>("liked");
   const [length, setLength] = useState<Length>("any");
   const [from, setFrom] = useState<{ at: LatLng; name: string } | null>(null);
@@ -26,7 +29,10 @@ export default function GalleryBrowser({ runs, signedIn }: { runs: GalleryRun[];
     setSort(s);
     setNote(null);
     setAsking(false);
-    if (s === "near" && !from) findMe();
+    if (s !== "near" || from) return;
+    // the zip code on their profile, and no question from the browser
+    if (home) setFrom({ at: home, name: HOME });
+    else findMe();
   };
   const findMe = () => {
     const mine = ++turn.current;
@@ -56,11 +62,11 @@ export default function GalleryBrowser({ runs, signedIn }: { runs: GalleryRun[];
     turn.current++;
     setAsking(false);
     setNote(null);
-    const area = AREAS.find((a) => a.name === name);
-    setFrom(area ?? null);
+    setFrom(name === HOME && home ? { at: home, name } : (AREAS.find((a) => a.name === name) ?? null));
   };
 
   const found = browse(runs, { sort, length, from: sort === "near" ? (from?.at ?? null) : null });
+  const cards = groupRuns(found);
   return (
     <>
       {/* two plain menus: eight buttons here were too much (Ralph, Dec 29) */}
@@ -87,6 +93,7 @@ export default function GalleryBrowser({ runs, signedIn }: { runs: GalleryRun[];
             className={menu}
           >
             {from || asking ? null : <option value="">Pick an area</option>}
+            {home ? <option value={HOME}>My zip code</option> : null}
             <option value="you">Where I am</option>
             {AREAS.map((a) => (
               <option key={a.name}>{a.name}</option>
@@ -95,15 +102,18 @@ export default function GalleryBrowser({ runs, signedIn }: { runs: GalleryRun[];
         ) : null}
       </div>
       <p role="status" className={asking || note ? "mt-1 text-sm text-pace-muted" : "sr-only"}>
-        {asking ? "Finding you…" : (note ?? `${found.length} ${found.length === 1 ? "route" : "routes"}`)}
+        {asking ? "Finding you…" : (note ?? `${cards.length} ${cards.length === 1 ? "picture" : "pictures"}`)}
       </p>
       <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {found.map((run) => (
-          <CuratedRunCard
-            key={run.id}
-            run={run}
-            away={run.away === undefined ? undefined : `${(run.away / KM_PER_MI).toFixed(1)} mi from ${from?.name}`}
-            like={<LikeButton owner={GALLERY} item={run.id} what={run.title} count={run.likes} on={run.liked} signedIn={signedIn} own={run.own} />}
+        {cards.map((stack) => (
+          <RunStack
+            // sorted or filtered again, a card opens on the route that put it there
+            key={stack.map((r) => r.id).join()}
+            items={stack.map((run) => ({
+              run,
+              away: run.away === undefined ? undefined : `${(run.away / KM_PER_MI).toFixed(1)} mi from ${from?.name}`,
+              like: <LikeButton owner={GALLERY} item={run.id} what={run.title} count={run.likes} on={run.liked} signedIn={signedIn} own={run.own} />,
+            }))}
           />
         ))}
       </div>

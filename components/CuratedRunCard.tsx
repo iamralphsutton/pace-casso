@@ -36,7 +36,7 @@ const REWARD_LABEL: Record<CardReward["status"], string> = {
  * of the actual route — sending it to a watch or app lives inside the preview, so nobody
  * gets a surprise download from a single click.
  */
-export default function CuratedRunCard({ run, reward, like, away }: { run: CuratedRun; reward?: CardReward; /** "0.4 mi from you" */ away?: string; /** its like button */ like?: ReactNode }) {
+export default function CuratedRunCard({ run, reward, like, away, tabs }: { run: CuratedRun; /** the other lengths of the same picture (RunStack) */ tabs?: ReactNode; reward?: CardReward; /** "0.4 mi from you" */ away?: string; /** its like button */ like?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const closeButton = useRef<HTMLButtonElement>(null);
   /** this person's own version of the route, when they changed it */
@@ -102,7 +102,7 @@ export default function CuratedRunCard({ run, reward, like, away }: { run: Curat
   }, [open, close]);
 
   return (
-    <div className="relative flex flex-col">
+    <div className={`relative flex flex-col ${tabs ? "bg-pace-white shadow-sm" : ""}`}>
       {/* beside the card, not in it: a button cannot hold another one */}
       {like ? <div className="absolute right-2 top-2 z-10 rounded-full border border-pace-line bg-pace-white shadow-sm">{like}</div> : null}
       <button
@@ -145,6 +145,7 @@ export default function CuratedRunCard({ run, reward, like, away }: { run: Curat
           </p>
         </div>
       </button>
+      {tabs}
 
       {open ? (
         <div

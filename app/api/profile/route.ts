@@ -5,6 +5,7 @@ import { addOptions, addPasskey, signIn, signInOptions, siteOf } from "../../../
 import { sessionCookie, sessionToken, tooMany } from "../../../lib/profileRequest";
 import { cleanEmail, cleanPoints } from "../../../lib/rewards";
 import { loadDrawJob } from "../../../lib/drawJob";
+import { cleanZip } from "../../../lib/zip";
 import { cleanLine, sameDrawing } from "../../../lib/routeEdit";
 import { entriesOf, isOwnerProfile, sendToGallery, takeBack } from "../../../lib/galleryStore";
 import { getRun } from "../../../lib/allRuns";
@@ -51,7 +52,7 @@ const json = (body: unknown, status = 200, cookie?: string) =>
 const no = (error: string, status: number) => json({ error }, status);
 const OFF = "Profiles are switched off right now. Please try again later.";
 /** the parts of a profile someone types in; null with a reason when one is wrong */
-function details(body: Record<string, unknown>): { name: string; email?: string; city?: string } | { error: string } {
+function details(body: Record<string, unknown>): { name: string; email?: string; city?: string; zip?: string } | { error: string } {
   const name = cleanName(body.name);
   if (!name) return { error: "Type a name, up to 40 letters." };
   const typed = (v: unknown) => typeof v === "string" && v.trim() !== "";
@@ -59,7 +60,9 @@ function details(body: Record<string, unknown>): { name: string; email?: string;
   if (email === null) return { error: "That email address does not look right." };
   const city = typed(body.city) ? cleanName(body.city) : undefined;
   if (city === null) return { error: "That city name is too long." };
-  return { name, email, city };
+  const zip = typed(body.zip) ? cleanZip(body.zip) : undefined;
+  if (zip === null) return { error: "A zip code is five numbers." };
+  return { name, email, city, zip };
 }
 const OOPS = "Something went wrong on our side. Please try again in a minute.";
 
@@ -95,11 +98,11 @@ export async function GET(req: Request) {
       // profiles from before Dec 26 are not in the list of addresses yet
       noteEmail(store, user.id, user.email, user.email),
     ]);
-    const { name, email, city, slug, shown } = user;
+    const { name, email, city, zip, slug, shown } = user;
     const [sent, liked, followers, follows] = await Promise.all([galleryStatus(store, user.id, routes), likesFor(store, user, runs), slug ? followerCount(store, slug) : 0, followsOf(store, user.id)]);
     // to pick from when adding a run
     const runners = gallery.map((r) => ({ id: r.id, title: `${r.title} by ${r.by?.name}`, km: r.distanceKm }));
-    return json({ mail: mailOn(), user: { name, email, city, photo, slug, shown: Boolean(shown), first50, owner, passkeys: user.passkeys.length, likes: liked.likes, followers, follows: follows.size }, runs: liked.runs, routes, sent, runners, friends }, 200, sessionCookie(token));
+    return json({ mail: mailOn(), user: { name, email, city, zip, photo, slug, shown: Boolean(shown), first50, owner, passkeys: user.passkeys.length, likes: liked.likes, followers, follows: follows.size }, runs: liked.runs, routes, sent, runners, friends }, 200, sessionCookie(token));
   } catch (e) {
     console.error("profile read failed", e);
     return no(OOPS, 500);
@@ -176,7 +179,7 @@ export async function POST(req: Request) {
         const photo = body.photo == null ? null : cleanPhoto(body.photo);
         if (body.photo != null && !photo) return no("We could not use that picture. Try another one.", 400);
         if (body.photo !== undefined) await setPhoto(store, user.id, photo);
-        await saveUser(store, { ...user, email: undefined, city: undefined, ...d, hasPhoto: body.photo === undefined ? user.hasPhoto : Boolean(photo) });
+        await saveUser(store, { ...user, email: undefined, city: undefined, zip: undefined, ...d, hasPhoto: body.photo === undefined ? user.hasPhoto : Boolean(photo) });
         await noteEmail(store, user.id, user.email, d.email);
         return json({ ok: true });
       }

@@ -303,14 +303,41 @@ test.describe("smoke", () => {
     await expect(page.getByText(/mi from you/).first()).toBeVisible();
     await page.getByLabel("Closest to").selectOption("Bay Ridge");
     await expect(first).toHaveText("Bay Ridge Star");
-    await page.getByLabel("Length").selectOption("Under 5 mi");
-    await expect(page.getByText(/^\d+ routes$/)).toBeAttached();
+    await page.getByLabel("Length", { exact: true }).selectOption("Under 5 mi");
+    await expect(page.getByText(/^\d+ pictures$/)).toBeAttached();
     await expect(page.getByRole("heading", { name: "Umbrella" })).toHaveCount(0);
     await page.getByTitle("Preview Bay Ridge Star on the map").click();
     await expect(page.getByRole("link", { name: /See where it starts/ })).toBeVisible();
     await page.getByRole("button", { name: "Send to my watch or app" }).click();
     await page.getByRole("button", { name: "Apple Watch" }).click();
     await expect(page.getByRole("button", { name: "Send the link to my iPhone" })).toBeVisible();
+  });
+
+  test("the same picture is one card, with its lengths underneath", async ({ page }) => {
+    await page.goto("/gallery");
+    await expect(page.getByRole("heading", { name: "The Cat", exact: true })).toHaveCount(1);
+    const cat = page.getByLabel("The Cat: pick a length");
+    await cat.getByText("7.5 mi").click();
+    await expect(page.getByText("Williamsburg to Clinton Hill")).toBeVisible();
+    // a link to one of the lengths opens that one
+    await page.goto("/gallery#draw-key-brooklyn");
+    await expect(page.getByRole("dialog")).toContainText("Fort Greene");
+    await page.goto("/rewards");
+    await expect(page.getByLabel(/^GAS.*pick a length$/)).toBeVisible();
+  });
+
+  test("the zip code on a profile finds what is close, and the form opens at the top", async ({ page }) => {
+    await page.goto("/profile");
+    await page.getByLabel(/^Full name/).fill("Zip Tester");
+    await page.locator("#profile-zip").fill("11209");
+    await page.getByRole("button", { name: /make my profile/i }).click();
+    await page.getByRole("button", { name: "Edit my profile" }).click();
+    await expect(page.locator("#profile-zip")).toHaveValue("11209");
+    await expect(page.getByLabel(/^Full name/)).toBeInViewport();
+    await page.goto("/gallery");
+    await page.getByLabel("Sort by").selectOption("Closest to me");
+    await expect(page.locator("h3").first()).toHaveText("Bay Ridge Star");
+    await expect(page.getByText(/mi from your zip code/).first()).toBeVisible();
   });
 
   test("Back closes a route and stays on the Gallery", async ({ page }) => {

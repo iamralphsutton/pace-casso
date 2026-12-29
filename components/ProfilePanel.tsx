@@ -21,7 +21,7 @@ import ProfileForm, { type Details } from "./ProfileForm";
 
 type Me = {
   mail?: boolean;
-  user: { name: string; email?: string; city?: string; photo: string | null; slug?: string; shown: boolean; first50?: boolean; /** this is Ralph: he approves routes here */ owner?: boolean; passkeys: number; likes?: number; followers?: number; follows?: number } | null;
+  user: { name: string; email?: string; city?: string; zip?: string; photo: string | null; slug?: string; shown: boolean; first50?: boolean; /** this is Ralph: he approves routes here */ owner?: boolean; passkeys: number; likes?: number; followers?: number; follows?: number } | null;
   runs: (SavedRun & { brand?: string; likes?: number; likedBy?: string[] })[];
   /** where each own route stands with the Gallery */
   sent?: Record<string, "waiting" | "yes" | "no">;
@@ -317,7 +317,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
         {saving ? <p className="mt-4 text-sm font-semibold">Make a profile or sign in to save your route.</p> : null}
         <Box title="Make a profile">
           <ProfileForm
-            start={{ name: "", email: "", city: "" }}
+            start={{ name: "", email: "", city: "", zip: "" }}
             startPhoto={null}
             busy={busy}
             button="Make my profile"
@@ -404,6 +404,26 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
           )}
         </div>
       </div>
+      {/* right under the name: below the rest of the page nobody saw it open (Ralph, Dec 29) */}
+      {editing ? (
+        <Box title="Edit my profile">
+          <ProfileForm
+            start={{ name: user.name, email: user.email ?? "", city: user.city ?? "", zip: user.zip ?? "" }}
+            startPhoto={user.photo}
+            mail={Boolean(me.mail)}
+            busy={busy}
+            button="Save"
+            onCancel={() => setEditing(false)}
+            onSave={(d) =>
+              void act(async () => {
+                await ask({ do: "update", ...d });
+                setEditing(false);
+                return "Saved.";
+              })
+            }
+          />
+        </Box>
+      ) : null}
       <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3">
         {stats.map(([n, label]) => (
           <div key={label} className="flex flex-col-reverse">
@@ -426,26 +446,6 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
             <ApprovePanel />
           </Box>
         </div>
-      ) : null}
-
-      {editing ? (
-        <Box title="Edit my profile">
-          <ProfileForm
-            start={{ name: user.name, email: user.email ?? "", city: user.city ?? "" }}
-            startPhoto={user.photo}
-            mail={Boolean(me.mail)}
-            busy={busy}
-            button="Save"
-            onCancel={() => setEditing(false)}
-            onSave={(d) =>
-              void act(async () => {
-                await ask({ do: "update", ...d });
-                setEditing(false);
-                return "Saved.";
-              })
-            }
-          />
-        </Box>
       ) : null}
 
       {saving ? (

@@ -1,11 +1,12 @@
 import MarketingNav from "../../components/MarketingNav";
 import SiteFooter from "../../components/SiteFooter";
-import CuratedRunCard from "../../components/CuratedRunCard";
+import RunStack from "../../components/RunStack";
 import RewardCard, { type RewardCardData } from "../../components/RewardCard";
 import Link from "next/link";
 import { getRun } from "../../lib/allRuns";
 import { DRAW_GALLERY_RUNS } from "../../lib/drawGallery";
 import { cardReward, REWARD_CAMPAIGNS } from "../../lib/rewardCampaigns";
+import { groupRuns } from "../../lib/runGroups";
 import { alongMeters } from "../../lib/turnCues";
 
 const H2 = "scroll-mt-6 font-pace-heading text-2xl uppercase tracking-wide text-pace-blue lg:scroll-mt-48";
@@ -50,8 +51,8 @@ export default function RewardsPage() {
             involved with PaceCasso, and their logos are theirs.
           </p>
           <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {logos.map((run) => (
-              <CuratedRunCard key={run.id} run={run} reward={cardReward(run)} />
+            {groupRuns(logos).map((runs) => (
+              <RunStack key={runs[0].group ?? runs[0].id} items={runs.map((run) => ({ run, reward: cardReward(run) }))} />
             ))}
           </div>
           <p className="mt-3 text-[10px] tracking-wide text-pace-muted">Map imagery © OpenStreetMap contributors · © Esri</p>

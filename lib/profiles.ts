@@ -30,6 +30,8 @@ export type User = {
   /** only ever shown to the person */
   email?: string;
   city?: string;
+  /** only ever shown to the person; sorts the Gallery by what is close (lib/zip.ts) */
+  zip?: string;
   hasPhoto?: boolean;
   /** goes up when they sign out everywhere: sessions from before stop working */
   epoch?: number;

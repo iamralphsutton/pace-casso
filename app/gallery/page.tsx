@@ -33,7 +33,7 @@ export default async function GalleryPage() {
         })
       : null,
   ]);
-  const runs: GalleryRun[] = [...DRAW_GALLERY_RUNS.filter((run) => !run.brand), ...runners, ...CLASSIC_RUNS].map((run) => ({
+  const runs: GalleryRun[] = [...DRAW_GALLERY_RUNS.filter((run) => !run.brand), ...runners, ...CLASSIC_RUNS].filter((run) => !run.retired).map((run) => ({
     ...run,
     added: run.added ?? OLDEST,
     likes: likes?.get(run.id)?.length ?? 0,
@@ -58,7 +58,7 @@ export default async function GalleryPage() {
             </Link>
           </p>
 
-          <GalleryBrowser runs={runs} signedIn={Boolean(viewer)} />
+          <GalleryBrowser runs={runs} signedIn={Boolean(viewer)} home={viewer?.home ?? null} />
 
           <p id="runners" className="mt-10 scroll-mt-28 text-sm text-pace-muted">
             Made one yourself?{" "}

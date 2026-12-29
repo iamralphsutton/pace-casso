@@ -27,6 +27,10 @@ export type CuratedRun = {
   fromDraw?: boolean;
   /** the company whose logo it is; shown on /rewards instead of the gallery */
   brand?: string;
+  /** routes that draw the same picture share a card (lib/runGroups.ts) */
+  group?: string;
+  /** no longer shown in the Gallery; kept because people may have run it */
+  retired?: boolean;
   /** a runner's route Ralph let in (lib/galleryStore.ts); `slug`: their public page */
   by?: { name: string; slug?: string };
 };

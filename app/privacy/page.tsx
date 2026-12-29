@@ -27,7 +27,7 @@ export default function PrivacyPage() {
             <strong className="text-pace-ink">Strava.</strong>{" "}Still testing. If you connect it, we list your latest runs so you can pick one, and check that one. Only you see them, and we don&apos;t keep them, put them on a profile or give them to anyone. We forget the connection within an hour, or as soon as you get your code. What stays is the scrambled fingerprints above. Changed your mind? Remove PaceCasso in your Strava settings under My Apps. Want the rest gone? Email <a href="mailto:hello@pacecasso.com" className="text-pace-blue underline underline-offset-2">hello@pacecasso.com</a> and we&apos;ll tell you when it&apos;s done. Strava may also note that you used it here.
           </p>
           <p className="mt-4 text-sm leading-relaxed text-pace-muted">
-            <strong className="text-pace-ink">Profiles.</strong>{" "}We keep your name and, if you add them, your picture, email and city. For each run: the route, date, distance, time and any reward code, but not the recording. Also the drawings you save. One cookie keeps you signed in. Your face, fingerprint and PIN never leave your device. We only get a key that proves it&apos;s you.
+            <strong className="text-pace-ink">Profiles.</strong>{" "}We keep your name and, if you add them, your picture, email, city and zip code. For each run: the route, date, distance, time and any reward code, but not the recording. Also the drawings you save. One cookie keeps you signed in. Your face, fingerprint and PIN never leave your device. We only get a key that proves it&apos;s you.
           </p>
           {mailOn() ? (
             <p className="mt-4 text-sm leading-relaxed text-pace-muted">
@@ -38,7 +38,7 @@ export default function PrivacyPage() {
             <strong className="text-pace-ink">Sponsor requests.</strong>{" "}Send us your logo and we keep what you typed and the logo itself, so we can get back to you. Only we see it. Changed your mind? Email us and it&apos;s gone.
           </p>
           <p className="mt-4 text-sm leading-relaxed text-pace-muted">
-            <strong className="text-pace-ink">What others can see.</strong>{" "}Nothing, unless you go public. Then: your name, picture, city, the routes you ran with dates and distances, and the routes you made. Never your email, codes or times. Hide a run or a route, or go private again, any time. A route you submit to the Gallery shows there with your name once we say yes, even if your page is private. Take it out whenever you like.
+            <strong className="text-pace-ink">What others can see.</strong>{" "}Nothing, unless you go public. Then: your name, picture, city, the routes you ran with dates and distances, and the routes you made. Never your email, zip code, codes or times. Hide a run or a route, or go private again, any time. A route you submit to the Gallery shows there with your name once we say yes, even if your page is private. Take it out whenever you like.
           </p>
           <p className="mt-4 text-sm leading-relaxed text-pace-muted">
             <strong className="text-pace-ink">Likes and follows.</strong>{" "}Everyone sees how many likes and followers there are. Only the runner sees your name when you like their run. Nobody sees who you follow. It all goes when you delete your profile.
@@ -48,7 +48,7 @@ export default function PrivacyPage() {
           </p>
 
           <p className="mt-4 text-sm leading-relaxed text-pace-muted">
-            <strong className="text-pace-ink">Closest to me.</strong>{" "}In the Gallery your browser asks before it shares where you are. It&apos;s used right there on your device to sort the routes. We never get it.
+            <strong className="text-pace-ink">Closest to me.</strong>{" "}With a zip code on your profile, we sort the Gallery from there. Without one, your browser asks before it shares where you are. That&apos;s used right there on your device, and we never get it.
           </p>
 
           <h2 id="disclaimer" className="mt-12 scroll-mt-28 border-t border-pace-line pt-8 font-pace-heading text-2xl uppercase tracking-wide text-pace-blue">

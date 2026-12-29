@@ -159,6 +159,11 @@ async function main() {
   await owner.post({ do: "update", name: "Owner One", city: "Boston" });
   assert.deepStrictEqual([(await about(owner)).email, (await about(owner)).city, (await about(owner)).photo], [undefined, "Boston", jpg], "the picture stays unless it is changed");
 
+  // the zip code: checked, kept, and only for the person
+  assert.strictEqual((await owner.post({ do: "update", name: "Owner One", zip: "1121" })).status, 400);
+  await owner.post({ do: "update", name: "Owner One", zip: "11211" });
+  assert.strictEqual(((await about(owner)) as { zip?: string }).zip, "11211");
+
   // the public page
   const live = kv()!;
   assert.deepStrictEqual(await communityProfiles(live), []);
@@ -169,6 +174,7 @@ async function main() {
   const ownPts = run(A.route.points, now - 3e6).map((p) => [p.lat, p.lng, p.t]);
   const prize = await owner.claim({ campaign: "gas-digital", email: "o@x.com", points: ownPts });
   const seen = (await publicProfile(live, slug))!;
+  assert.ok(!("zip" in seen), "a zip code is never shown to anybody else");
   assert.ok(seen.name === "Owner One" && seen.runs.length === 1 && seen.runs[0].sponsor === "Gas Digital");
   assert.ok(!JSON.stringify(seen).includes("o@x.com") && !JSON.stringify(seen).includes(prize.code), "no email, no code");
   assert.strictEqual((await communityProfiles(live)).length, 1);
