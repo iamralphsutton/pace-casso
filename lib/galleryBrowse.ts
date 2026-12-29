@@ -1,4 +1,5 @@
 import type { CuratedRun } from "./curatedManhattanRuns";
+import { cityAt, type CityId } from "./cities";
 import { KM_PER_MI } from "./distance";
 import type { LatLng } from "./turnCues";
 
@@ -38,6 +39,9 @@ export const AREAS: { name: string; at: LatLng }[] = [
   { name: "South Bronx", at: [40.8163, -73.918] },
   { name: "Fordham, Bronx", at: [40.8615, -73.8905] },
   { name: "Staten Island", at: [40.6437, -74.0765] },
+  { name: "Chicago", at: [41.8837, -87.6324] },
+  { name: "San Francisco", at: [37.7793, -122.4193] },
+  { name: "Washington, DC", at: [38.9047, -77.0365] },
 ];
 
 export type Item = Pick<CuratedRun, "id" | "title" | "distanceKm" | "coords" | "added"> & { likes: number };
@@ -54,9 +58,10 @@ export function kmAway(line: LatLng[], from: LatLng): number {
   return Math.min(...spots.map((p) => meters(p, from))) / 1000;
 }
 
-export function browse<T extends Item>(runs: T[], { sort, length, from }: { sort: Sort; length: Length; from: LatLng | null }): (T & { away?: number })[] {
+export function browse<T extends Item>(runs: T[], { sort, length, from, city = null }: { sort: Sort; length: Length; from: LatLng | null; city?: CityId | null }): (T & { away?: number })[] {
   const { from: lo, to } = LENGTHS[length];
   const found = runs
+    .filter((r) => !city || cityAt(r.coords[0]) === city)
     .filter((r) => r.distanceKm / KM_PER_MI >= lo && r.distanceKm / KM_PER_MI < to)
     .map((r) => (from ? { ...r, away: kmAway(r.coords, from) } : { ...r }) as T & { away?: number });
   const short = (a: T, b: T) => a.distanceKm - b.distanceKm;
@@ -70,5 +75,5 @@ export function browse<T extends Item>(runs: T[], { sort, length, from }: { sort
   return found.sort(by);
 }
 
-/** further than this from every route, "closest" means nothing: they are not in New York */
+/** further than this from every route, "closest" means nothing: they are not in one of our cities */
 export const TOO_FAR_KM = 40;

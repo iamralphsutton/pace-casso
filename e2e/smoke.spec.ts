@@ -131,7 +131,7 @@ test.describe("smoke", () => {
   test("create offers upload and draw", async ({ page }) => {
     await page.goto("/create");
     await expect(page.getByRole("link", { name: /^Draw / })).toBeVisible();
-    await page.getByRole("link", { name: /^Upload .*New York City only/ }).click();
+    await page.getByRole("link", { name: /^Upload A logo/ }).click();
     await expect(page).toHaveURL(/\/draw$/);
     await expect(page.getByText("New York City only for now.")).toBeVisible();
     await expect(page.getByText("Choose picture")).toBeVisible();
@@ -324,6 +324,18 @@ test.describe("smoke", () => {
     await expect(page.getByRole("dialog")).toContainText("Fort Greene");
     await page.goto("/rewards");
     await expect(page.getByLabel(/^GAS.*pick a length$/)).toBeVisible();
+  });
+
+  test("the gallery shows one city at a time", async ({ page }) => {
+    await page.goto("/gallery");
+    await page.getByLabel("City", { exact: true }).selectOption("Chicago");
+    await expect(page.getByRole("heading", { name: "Martini", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Lightning Bolt" })).toHaveCount(0);
+    // no tabs for other cities either
+    await expect(page.getByRole("heading", { name: "Chicago Heart" })).toBeVisible();
+    await expect(page.getByLabel("Chicago Heart: pick a length")).toHaveCount(0);
+    await page.getByLabel("City", { exact: true }).selectOption("Any city");
+    await expect(page.getByRole("heading", { name: "Lightning Bolt" })).toBeVisible();
   });
 
   test("the zip code on a profile finds what is close, and the form opens at the top", async ({ page }) => {

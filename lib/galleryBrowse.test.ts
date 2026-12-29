@@ -1,5 +1,6 @@
 import assert from "node:assert";
 import { AREAS, browse, isLoop, kmAway, LENGTHS, type Item, type Length } from "./galleryBrowse";
+import { cityAt } from "./cities";
 import type { LatLng } from "./turnCues";
 
 const box = (lat: number, lng: number): LatLng[] => [[lat, lng], [lat + 0.01, lng], [lat + 0.01, lng + 0.01], [lat, lng + 0.01], [lat, lng]];
@@ -26,5 +27,10 @@ const line: LatLng[] = [[40.7, -73.95], [40.72, -73.95], [40.74, -73.95]];
 assert.ok(Math.abs(kmAway(line, [40.72, -73.95]) - 2.21) < 0.02);
 assert.ok(Math.abs(kmAway([[40.7, -73.95], [40.7, -73.95]], [40.7, -73.94]) - 0.844) < 0.01, "a degree is shorter sideways");
 assert.strictEqual(new Set(AREAS.map((a) => a.name)).size, AREAS.length);
-for (const { at } of AREAS) assert.ok(at[0] > 40.5 && at[0] < 40.92 && at[1] > -74.26 && at[1] < -73.7);
+for (const { at, name } of AREAS) assert.ok(cityAt(at), name);
+
+// one city at a time
+const lakeside = item("lake", 4, 9, 1, box(41.9, -87.65));
+const both = (city: "nyc" | "chicago" | "sf" | null) => browse([...runs, lakeside], { sort: "short", length: "any", from: null, city }).map((r) => r.id);
+assert.deepStrictEqual([both("chicago"), both("nyc"), both("sf"), both(null).length], [["lake"], ["short", "mid", "ten", "long"], [], 5]);
 console.log("galleryBrowse ok");

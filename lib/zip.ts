@@ -2,8 +2,8 @@ import zips from "./data/zips.json";
 import type { LatLng } from "./turnCues";
 
 /**
- * The middle of each zip code in and around New York City (US Census, 2020
- * areas), so "Closest to me" works from a profile (Ralph, Dec 29). Only the
+ * The middle of each zip code in and around our cities (lib/cities.ts; US
+ * Census, 2020 areas), so "Closest to me" works from a profile (Ralph, Dec 29). Only the
  * server reads this: the list is too long to send to a phone.
  */
 export const cleanZip = (v: unknown): string | null => {

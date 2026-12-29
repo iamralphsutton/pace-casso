@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ComponentProps } from "react";
 import type { CuratedRun } from "../lib/curatedManhattanRuns";
+import { CITIES, cityAt } from "../lib/cities";
 import { KM_PER_MI } from "../lib/distance";
 import CuratedRunCard from "./CuratedRunCard";
 
@@ -24,9 +25,12 @@ export default function RunStack({ items }: { items: StackItem[] }) {
     return () => window.removeEventListener("hashchange", look);
   }, [ids]);
 
+  const city = (run: CuratedRun) => cityAt(run.coords[0]);
+  // the tabs name their city only when the picture is in more than one
+  const cities = new Set(items.map((i) => city(i.run)));
   const tabs =
     items.length < 2 ? undefined : (
-      <div role="group" aria-label={`${on.run.title}: pick a length`} className="flex border-t border-pace-line">
+      <div role="group" aria-label={`${on.run.title}: pick a length`} className="flex overflow-x-auto border-t border-pace-line">
         {[...items]
           .sort((a, b) => a.run.distanceKm - b.run.distanceKm)
           .map(({ run }) => (
@@ -36,9 +40,10 @@ export default function RunStack({ items }: { items: StackItem[] }) {
               aria-pressed={run.id === on.run.id}
               onClick={() => setPicked(run.id)}
               title={run.area.replace(/ · .*$/, "")}
-              className={`min-h-11 flex-1 border-b-2 px-1 text-sm transition ${run.id === on.run.id ? "border-pace-yellow font-semibold text-pace-ink" : "border-transparent text-pace-muted hover:text-pace-ink"}`}
+              className={`min-h-11 min-w-16 flex-1 border-b-2 px-1 text-sm transition ${run.id === on.run.id ? "border-pace-yellow font-semibold text-pace-ink" : "border-transparent text-pace-muted hover:text-pace-ink"}`}
             >
               {(run.distanceKm / KM_PER_MI).toFixed(1)} mi
+              {cities.size > 1 ? <span className="block pb-1 text-xs font-normal leading-tight">{CITIES[city(run) ?? "nyc"].tab}</span> : null}
             </button>
           ))}
       </div>

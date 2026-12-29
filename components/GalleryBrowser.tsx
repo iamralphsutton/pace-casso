@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import type { CuratedRun } from "../lib/curatedManhattanRuns";
+import { CITIES, cityAt, CITY_IDS, type CityId } from "../lib/cities";
 import { KM_PER_MI } from "../lib/distance";
 import { AREAS, browse, GALLERY, LENGTHS, SORTS, TOO_FAR_KM, type Length, type Sort } from "../lib/galleryBrowse";
 import { groupRuns } from "../lib/runGroups";
@@ -18,6 +19,7 @@ const HOME = "your zip code";
 export default function GalleryBrowser({ runs, signedIn, home }: { runs: GalleryRun[]; signedIn: boolean; /** where the zip code on their profile is */ home: LatLng | null }) {
   const [sort, setSort] = useState<Sort>("liked");
   const [length, setLength] = useState<Length>("any");
+  const [city, setCity] = useState<CityId | null>(null);
   const [from, setFrom] = useState<{ at: LatLng; name: string } | null>(null);
   const [asking, setAsking] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -47,7 +49,7 @@ export default function GalleryBrowser({ runs, signedIn, home }: { runs: Gallery
         setAsking(false);
         const at: LatLng = [p.coords.latitude, p.coords.longitude];
         const closest = browse(runs, { sort: "near", length: "any", from: at })[0]?.away ?? 0;
-        if (closest > TOO_FAR_KM) return setNote("Our routes are all in New York City, and you're not. Pick an area instead.");
+        if (closest > TOO_FAR_KM) return setNote("No routes near you yet. Pick an area instead.");
         setFrom({ at, name: "you" });
       },
       () => {
@@ -65,8 +67,9 @@ export default function GalleryBrowser({ runs, signedIn, home }: { runs: Gallery
     setFrom(name === HOME && home ? { at: home, name } : (AREAS.find((a) => a.name === name) ?? null));
   };
 
-  const found = browse(runs, { sort, length, from: sort === "near" ? (from?.at ?? null) : null });
+  const found = browse(runs, { sort, length, city: sort === "near" ? null : city, from: sort === "near" ? (from?.at ?? null) : null });
   const cards = groupRuns(found);
+  const cities = CITY_IDS.filter((c) => runs.some((r) => cityAt(r.coords[0]) === c));
   return (
     <>
       {/* two plain menus: eight buttons here were too much (Ralph, Dec 29) */}
@@ -85,6 +88,17 @@ export default function GalleryBrowser({ runs, signedIn, home }: { runs: Gallery
             </option>
           ))}
         </select>
+        {/* the closest ones pick the city by themselves */}
+        {sort !== "near" && cities.length > 1 ? (
+          <select aria-label="City" value={city ?? ""} onChange={(e) => setCity((e.target.value || null) as CityId | null)} className={menu}>
+            <option value="">Any city</option>
+            {cities.map((c) => (
+              <option key={c} value={c}>
+                {CITIES[c].short}
+              </option>
+            ))}
+          </select>
+        ) : null}
         {sort === "near" ? (
           <select
             aria-label="Closest to"
