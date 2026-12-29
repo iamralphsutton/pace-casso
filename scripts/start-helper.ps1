@@ -3,22 +3,32 @@
 # while you use the site; close it to stop the helper.
 #
 # Only one helper may run at a time (two would race for the same uploads), so
-# this refuses to start a second one.
+# this closes the old one first: clicking the icon is a restart (Dec 29). It used
+# to say "already running" and leave the old version going.
 
 $Host.UI.RawUI.WindowTitle = "Pacecasso Helper"
 $repo = Split-Path -Parent $PSScriptRoot
 Set-Location $repo
 
-$running = @(Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" |
-  Where-Object { $_.CommandLine -match 'worker\.ts' })
-if ($running.Count -gt 0) {
+function Find-OldHelper {
+  # the old window first, then the helper itself
+  @(Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" |
+    Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -match '-File\s+"?[^"]*start-helper\.ps1' })
+  @(Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" |
+    Where-Object { $_.CommandLine -match 'perceptual[\\/]worker\.ts' })
+}
+
+$old = @(Find-OldHelper)
+if ($old.Count -gt 0) {
   Write-Host ""
-  Write-Host "  The Pacecasso helper is already running. Nothing to do." -ForegroundColor Yellow
-  Write-Host "  (Look for the other 'Pacecasso Helper' window.)"
-  Write-Host ""
-  Write-Host "  This window closes in 10 seconds."
-  Start-Sleep -Seconds 10
-  exit 0
+  Write-Host "  Closing the old helper first..." -ForegroundColor Yellow
+  $old | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+  Start-Sleep -Seconds 2
+  if (@(Find-OldHelper).Count -gt 0) {
+    Write-Host "  The old helper would not close. Restart the PC, then click the icon again." -ForegroundColor Red
+    [void][Console]::ReadLine()
+    exit 1
+  }
 }
 
 Write-Host ""
