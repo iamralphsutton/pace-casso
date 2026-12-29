@@ -50,7 +50,7 @@ export default function RewardsPage() {
             <strong>Still testing!</strong>{" "}Gas Digital gives a practice code for now. The other rewards are made up. Those brands aren&apos;t
             involved with PaceCasso, and their logos are theirs.
           </p>
-          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {groupRuns(logos).map((runs) => (
               <RunStack key={runs[0].group ?? runs[0].id} items={runs.map((run) => ({ run, reward: cardReward(run) }))} />
             ))}

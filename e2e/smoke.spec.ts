@@ -336,6 +336,10 @@ test.describe("smoke", () => {
     await expect(page.getByLabel("Chicago Heart: pick a length")).toHaveCount(0);
     await page.getByLabel("City", { exact: true }).selectOption("Any city");
     await expect(page.getByRole("heading", { name: "Lightning Bolt" })).toBeVisible();
+    // six tabs on one card must scroll inside it, not push the page sideways
+    await page.setViewportSize({ width: 360, height: 800 });
+    await expect(page.getByLabel("Astoria Heart: pick a length")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   });
 
   test("the zip code on a profile finds what is close, and the form opens at the top", async ({ page }) => {

@@ -118,7 +118,7 @@ export default function GalleryBrowser({ runs, signedIn, home }: { runs: Gallery
       <p role="status" className={asking || note ? "mt-1 text-sm text-pace-muted" : "sr-only"}>
         {asking ? "Finding you…" : (note ?? `${cards.length} ${cards.length === 1 ? "picture" : "pictures"}`)}
       </p>
-      <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {cards.map((stack) => (
           <RunStack
             // sorted or filtered again, a card opens on the route that put it there
