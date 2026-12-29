@@ -2,6 +2,7 @@ import Link from "next/link";
 import InstallAppButton from "./InstallAppButton";
 
 const PAGES = [
+  ["/rewards", "Rewards"],
   ["/gallery", "Gallery"],
   ["/community", "Community"],
   ["/sponsors", "Sponsors"],

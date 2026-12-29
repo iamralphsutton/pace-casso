@@ -470,7 +470,7 @@ export default function StepTapRoute({
       sidebar={
         <>
           <div className="pace-highlight flex flex-col gap-0.5">
-            <span className="hidden font-bebas text-xs tracking-[0.12em] text-pace-yellow lg:block">
+            <span className="hidden font-bebas text-xs tracking-[0.12em] text-pace-ink lg:block">
               Draw your route
             </span>
             <span className="font-dm text-[11px] leading-snug text-pace-muted max-lg:text-sm max-lg:text-pace-ink">
@@ -502,7 +502,8 @@ export default function StepTapRoute({
               <strong className="text-pace-ink">Drag the line</strong>{" "}to bend it.
             </li>
             <li>
-              <strong className="text-pace-ink">Right-click</strong>{" "}(long-press on a phone) for more.
+              <span className="lg:hidden"><strong className="text-pace-ink">Press and hold</strong>{" "}a point or the line for more.</span>
+              <span className="hidden lg:inline"><strong className="text-pace-ink">Right-click</strong>{" "}for more.</span>
             </li>
             <li>
               <strong className="text-pace-ink">Follow streets</strong>{" "}keeps you on the roads.{" "}

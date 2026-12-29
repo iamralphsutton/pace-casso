@@ -159,7 +159,7 @@ export default function StepSourceChoice({
                     {run.title}
                   </span>
                   <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-pace-yellow">
-                    {formatDistance(run.distanceKm, "km")}
+                    {formatDistance(run.distanceKm, "mi")}
                   </span>
                   <span className="mt-auto inline-flex items-center gap-1 text-[10px] font-semibold text-pace-blue">
                     <MapPinned className="h-3 w-3" aria-hidden />

@@ -78,13 +78,15 @@ export default function GalleryBrowser({ runs, signedIn, home, homeCity, childre
     setFrom(name === HOME && home ? { at: home, name } : (AREAS.find((a) => a.name === name) ?? null));
   };
 
-  const found = browse(runs, { sort, length, city: sort === "near" ? null : city, from: sort === "near" ? (from?.at ?? null) : null });
+  /** no place to measure from (location refused): their city stays */
+  const near = sort === "near" && (Boolean(from) || asking);
+  const found = browse(runs, { sort, length, city: near ? null : city, from: near ? (from?.at ?? null) : null });
   const cards = groupRuns(found);
   const cities = CITY_IDS.filter((c) => runs.some((r) => cityAt(r.coords[0]) === c));
   return (
     <>
       {/* the city first and large, as on the Create page (Ralph, Dec 29); the closest ones pick it by themselves */}
-      {sort !== "near" && cities.length > 1 ? (
+      {!near && cities.length > 1 ? (
         <CityPicker
           id="gallery-city"
           city={city}

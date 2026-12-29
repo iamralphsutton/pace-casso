@@ -74,7 +74,7 @@ export default function ApprovePanel() {
           <div className="border-t border-pace-line p-4">
             <strong className="block break-words">{it.title}</strong>
             <span className="text-sm text-pace-muted">
-              By {it.by} · {formatDistance(it.km, "km")}
+              By {it.by} · {formatDistance(it.km, "mi")}
             </span>
             <div className="mt-3 flex flex-wrap gap-3">
               {it.status === "waiting" ? (

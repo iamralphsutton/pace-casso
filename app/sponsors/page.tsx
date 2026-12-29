@@ -67,13 +67,13 @@ export default function SponsorsPage() {
               src={`/curated/${full.id}.png`}
               alt={`The ${gas.sponsor} logo as a route on the Manhattan street map`}
               label="The big run"
-              note={`${full.area} · ${formatDistance(full.distanceKm, "km")}`}
+              note={`${full.area} · ${formatDistance(full.distanceKm, "mi")}`}
             />
             <Shot
               src={`/curated/${short.id}.png`}
               alt="The letters GAS as a route on the Manhattan street map"
               label="The quick one"
-              note={`${short.area} · ${formatDistance(short.distanceKm, "km")}`}
+              note={`${short.area} · ${formatDistance(short.distanceKm, "mi")}`}
             />
           </div>
           <p className="mt-4 rounded border-l-2 border-pace-yellow bg-pace-white px-3 py-2 text-sm">

@@ -402,7 +402,7 @@ export default function Step5RouteComplete({
                   {distanceDisplay}
                 </dd>
               </div>
-              <div className="flex justify-between gap-6 border-b border-pace-line pb-3">
+              <div className="flex justify-between gap-6">
                 <dt
                   className="font-bebas text-xs tracking-[0.1em] text-pace-muted"
                   title="Estimated running time at your easy pace (edit below)"
@@ -411,14 +411,6 @@ export default function Step5RouteComplete({
                 </dt>
                 <dd className="font-bold tabular-nums text-pace-ink">
                   {etaDisplay}
-                </dd>
-              </div>
-              <div className="flex justify-between gap-6">
-                <dt className="font-bebas text-xs tracking-[0.1em] text-pace-muted">
-                  Points
-                </dt>
-                <dd className="font-bold tabular-nums text-pace-ink">
-                  {waypointCount > 0 ? waypointCount : "—"}
                 </dd>
               </div>
             </dl>
@@ -434,15 +426,9 @@ export default function Step5RouteComplete({
               </p>
             </div>
 
-            {!isReadyMade && (
+            {!isReadyMade && cleanLineTone !== "ready" && (
             <div
-              className={`mt-4 rounded-md border px-3 py-2.5 text-[11px] leading-snug ${
-                cleanLineTone === "ready"
-                  ? "border-emerald-300 bg-emerald-50 text-emerald-900"
-                  : cleanLineTone === "check"
-                    ? "border-amber-300 bg-amber-50 text-amber-900"
-                    : "border-red-300 bg-red-50 text-red-900"
-              }`}
+              className={`mt-4 rounded-md border px-3 py-2.5 text-[11px] leading-snug border-amber-300 bg-amber-50 text-amber-900`}
               role="status"
             >
               <div className="flex items-start justify-between gap-3">
@@ -452,19 +438,14 @@ export default function Step5RouteComplete({
                   </p>
                   <p className="mt-0.5 font-dm">{cleanLineDetail}</p>
                 </div>
-                <span className="shrink-0 font-bebas text-sm tabular-nums">
-                  {cleanLineScore}%
-                </span>
               </div>
-              {cleanLineTone !== "ready" ? (
                 <button
                   type="button"
                   onClick={onBackToFineTune}
                   className="mt-2 rounded border border-current bg-white/70 px-2.5 py-1 font-bebas text-[11px] tracking-[0.12em] transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current"
                 >
-                  Fine-tune route
+                  Edit route
                 </button>
-              ) : null}
             </div>
             )}
 
@@ -486,9 +467,6 @@ export default function Step5RouteComplete({
                     </p>
                     <p className="mt-0.5 font-dm">{artworkMatchDetail}</p>
                   </div>
-                  <span className="shrink-0 font-bebas text-sm tabular-nums">
-                    {artworkMatchScore}%
-                  </span>
                 </div>
                 {artworkMatchTone !== "ready" ? (
                   <button
@@ -496,7 +474,7 @@ export default function Step5RouteComplete({
                     onClick={onBackToFineTune}
                     className="mt-2 rounded border border-current bg-white/70 px-2.5 py-1 font-bebas text-[11px] tracking-[0.12em] transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current"
                   >
-                    Fine-tune route
+                    Edit route
                   </button>
                 ) : null}
               </div>
@@ -557,7 +535,9 @@ export default function Step5RouteComplete({
                 </p>
               ) : null}
               {safeTurnCues.length > 0 ? (
-                <ol className="max-h-40 list-decimal space-y-1.5 overflow-y-auto pl-4 text-[11px] text-pace-muted">
+                <details>
+                <summary className="pace-tap cursor-pointer py-1 text-xs font-semibold text-pace-blue">Show every turn</summary>
+                <ol className="mt-1 list-decimal space-y-1.5 pl-5 text-xs text-pace-muted">
                   {safeTurnCues.map((c, i) => (
                     <li key={`${c.lat.toFixed(5)}-${c.lng.toFixed(5)}-${i}`}>
                       <span className="font-medium text-pace-ink">
@@ -570,6 +550,7 @@ export default function Step5RouteComplete({
                     </li>
                   ))}
                 </ol>
+                </details>
               ) : !cuesLoading && !cuesError && pathVertices >= 2 ? (
                 <p className="text-[11px] text-pace-muted">
                   No turns on this one.
@@ -591,6 +572,7 @@ export default function Step5RouteComplete({
               <div className="order-first flex flex-col gap-2">
                 {pathVertices >= 2 ? (
                   <div className="overflow-hidden rounded-lg border border-pace-line">
+                    <p className="px-4 pb-1 pt-3 text-sm font-semibold">Send to my watch or app</p>
                     <SendRoute file={routeAs} />
                   </div>
                 ) : null}
@@ -726,12 +708,12 @@ export default function Step5RouteComplete({
                 onClick={onBackToFineTune}
                 className="pace-btn-ghost pace-btn-ghost--sm"
               >
-                ← Tune again
+                ← Edit route
               </button>
               <button
                 type="button"
                 onClick={onStartOver}
-                className="pace-btn-primary pace-btn-primary--sm"
+                className="pace-btn-ghost pace-btn-ghost--sm"
               >
                 New route
               </button>

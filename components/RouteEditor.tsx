@@ -50,6 +50,7 @@ export default function RouteEditor({
   earns = false,
   onDone,
   onClose,
+  backCloses = false,
 }: {
   points: LatLng[];
   title: string;
@@ -57,6 +58,8 @@ export default function RouteEditor({
   earns?: boolean;
   onDone: (points: LatLng[]) => void;
   onClose: () => void;
+  /** Back closes the editor and not the page (a Gallery card sees to that itself) */
+  backCloses?: boolean;
 }) {
   const [profile] = useRunnerProfile();
   /** every version so far; the last one is on the map */
@@ -84,6 +87,32 @@ export default function RouteEditor({
     if (changed) setLeaving(true);
     else onClose();
   }, [changed, onClose]);
+  const latestClose = useRef(close);
+  useEffect(() => {
+    latestClose.current = close;
+  }, [close]);
+  const here = useRef(false);
+  useEffect(() => {
+    if (!backCloses) return;
+    here.current = true;
+    const step = () => window.history.pushState({ ...window.history.state, paceEditor: true }, "");
+    // a page left and reopened may still have the step
+    if (!window.history.state?.paceEditor) step();
+    const onPop = () => {
+      // back on the page itself: ask about unsaved changes, with a step ready for the next Back
+      step();
+      latestClose.current();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      here.current = false;
+      // closed for good (React may take it down and put it straight back): take our step away too
+      window.setTimeout(() => {
+        if (!here.current && window.history.state?.paceEditor) window.history.back();
+      });
+    };
+  }, [backCloses]);
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;

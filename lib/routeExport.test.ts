@@ -173,10 +173,9 @@ assert(!gpx.includes("Bad instruction"));
 assert(gpx.includes("Finish strong"));
 assert(gpx.includes("Turn &lt;left&gt; &amp; continue"));
 assert(gpx.includes("<desc>Main &amp; 1st</desc>"));
-assert(gpx.includes("Clean line score:"));
-assert(!routeToGpx(route, [], undefined, { readyMade: true }).includes("Clean line score:"));
-assert(gpx.includes("Artwork match score: 88%"));
-assert(gpx.includes("Artwork connector strokes: 2"));
+assert(gpx.includes("<desc>Made with PaceCasso</desc>"));
+assert(!/score|connector/i.test(gpx), "our own scores stay out of the runner's file");
+assert(routeToGpx(route, [], undefined, { readyMade: true }).includes("Ready-made route by PaceCasso"));
 
 assert.equal(
   cuesToPlainText(cues, () => true),

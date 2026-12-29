@@ -237,7 +237,7 @@ body {
   font-family: var(--font-label);
   font-size: 0.95rem;
   letter-spacing: 0.22em;
-  color: var(--yellow);
+  color: var(--ink);
 }
 
 .pace-section-label::before {

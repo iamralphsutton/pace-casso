@@ -405,7 +405,7 @@ export default function WorkflowController() {
     const routeForDistance = finalRoute ?? editedRoute ?? snappedRoute;
     const dm = routeForDistance ? safeRouteDistanceMeters(routeForDistance) : null;
     if (dm != null) {
-      parts.push(formatDistance(dm / 1000, "km"));
+      parts.push(formatDistance(dm / 1000, "mi"));
     }
     return parts.join(" · ");
   }, [

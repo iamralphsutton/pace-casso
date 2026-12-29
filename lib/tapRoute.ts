@@ -287,7 +287,51 @@ export function assembleLegs(
       legs.push({ coords: straightLeg(a, b), mode, pending: true, fallback: false });
     }
   }
+  trimStubs(legs);
   return legs;
+}
+
+/** longer than this, going out and back is what they meant */
+const STUB_M = 35;
+
+/**
+ * A tap a little past a corner makes the route run to it and straight back.
+ * Where two street legs share such a stub, both are cut back to the corner.
+ */
+function trimStubs(legs: AssembledLeg[]): void {
+  const street = (l: AssembledLeg) => l.mode === "streets" && !l.pending && !l.fallback;
+  for (let i = 1; i < legs.length; i++) {
+    const into = legs[i - 1]!;
+    const out = legs[i]!;
+    if (!street(into) || !street(out)) continue;
+    const back = into.coords.slice().reverse();
+    const most = Math.min(STUB_M + 5, lineLengthMeters(back) / 2, lineLengthMeters(out.coords) / 2);
+    let shared = 0;
+    for (let m = 1; m <= most; m++) {
+      if (haversineMeters(cutAt(back, m).at, cutAt(out.coords, m).at) > 2) break;
+      shared = m;
+    }
+    if (shared < 2 || shared > STUB_M) continue;
+    const a = cutAt(back, shared);
+    into.coords = [a.at, ...a.rest].reverse();
+    out.coords = [a.at, ...cutAt(out.coords, shared).rest];
+  }
+}
+
+/** the spot `m` metres along the line, and the points after it */
+function cutAt(line: LatLng[], m: number): { at: LatLng; rest: LatLng[] } {
+  let left = m;
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1]!;
+    const b = line[i]!;
+    const len = haversineMeters(a, b);
+    if (left < len) {
+      const t = left / len;
+      return { at: [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])], rest: line.slice(i) };
+    }
+    left -= len;
+  }
+  return { at: line[line.length - 1]!, rest: [] };
 }
 
 /** Street legs that still need a fetch (deduped by cache key). */

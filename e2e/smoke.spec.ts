@@ -260,12 +260,38 @@ test.describe("smoke", () => {
     await expect(brush.locator("span").first()).toBeHidden();
   });
 
-  test("ready-made shapes are still there", async ({ page }) => {
+  test("Back closes the route editor and stays on the results", async ({ page }) => {
+    const points = [[40.72, -73.99], [40.725, -73.99], [40.725, -73.985], [40.72, -73.99]];
+    const done = { status: "done", createdAt: 1, routes: [{ km: 2, points, score: 0.5 }] };
+    await page.route("**/api/draw-job**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(done) }));
+    await page.goto(`/draw?job=${"b".repeat(32)}`);
+    await page.getByRole("button", { name: "Edit route" }).first().click();
+    const editor = page.getByRole("dialog");
+    await expect(editor).toBeVisible();
+    await page.goBack();
+    await expect(editor).toBeHidden();
+    await expect(page).toHaveURL(/job=b+$/);
+    // a second time, closed with the button
+    await page.getByRole("button", { name: "Edit route" }).first().click();
+    await expect(editor).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(editor).toBeHidden();
+    await expect(page).toHaveURL(/job=b+$/);
+  });
+
+  test("a wrong address still has the menu", async ({ page }) => {
+    await page.goto("/no-such-page");
+    await expect(page.getByRole("heading", { name: "Wrong turn" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "See the Gallery" })).toBeVisible();
+  });
+
+  test("ready-made runs open the Gallery in the city picked", async ({ page }) => {
     await page.goto("/create");
-    await page.getByRole("link", { name: /ready-made shape/ }).click();
-    await expect(page.getByText("Ready-to-run artwork")).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText("Starter shapes")).toBeVisible();
-    // having looked at them, DRAW still means drawing
+    await page.getByLabel("Where are you running?").selectOption("Chicago");
+    await page.getByRole("link", { name: /ready-made run/ }).click();
+    await expect(page).toHaveURL(/\/gallery$/);
+    await expect(page.getByText("Running in Chicago")).toBeVisible();
+    // and DRAW means drawing
     await page.goto("/create");
     await page.getByRole("link", { name: /^Draw / }).click();
     await expect(page.locator(".leaflet-container")).toBeVisible({ timeout: 30_000 });

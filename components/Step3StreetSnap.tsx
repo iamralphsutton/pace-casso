@@ -345,7 +345,7 @@ export default function Step3StreetSnap({
                 <p className="text-[11px] text-pace-ink">
                   <span className="text-pace-muted">Distance</span>{" "}
                   <span className="font-bold tabular-nums text-pace-ink">
-                    {formatDistance(distanceKm, "km")}
+                    {formatDistance(distanceKm, "mi")}
                   </span>
                 </p>
                 <p className="text-[11px] text-pace-muted">

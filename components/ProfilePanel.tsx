@@ -623,7 +623,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
                   </span>
                   <span className="min-w-0">
                     <strong className="block break-words">{r.title}</strong>
-                    <span className="block text-pace-muted">{formatDistance(r.km, "km")}</span>
+                    <span className="block text-pace-muted">{formatDistance(r.km, "mi")}</span>
                     {sent[r.id] ? <span className="mt-1 block text-xs font-semibold text-pace-blue">{GALLERY_WORDS[sent[r.id]]}</span> : null}
                   </span>
                 </span>
@@ -730,7 +730,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
                   <optgroup key={label} label={label}>
                     {list.map((r) => (
                       <option key={r.id} value={r.id}>
-                        {r.title}, {formatDistance(r.km, "km")}
+                        {r.title}, {formatDistance(r.km, "mi")}
                       </option>
                     ))}
                   </optgroup>

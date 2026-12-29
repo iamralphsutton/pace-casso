@@ -13,7 +13,7 @@ export { formatDistance, KM_PER_MI, withMiles, type DistanceUnit } from "./dista
 const STORAGE_KEY = "pacecasso-runner-profile-v1";
 /** 6:00 /km, moderate easy pace. Keeps first-time users from seeing "0:00". */
 export const DEFAULT_PACE_SEC_PER_KM = 360;
-export const DEFAULT_UNIT: DistanceUnit = "km";
+export const DEFAULT_UNIT: DistanceUnit = "mi";
 const MIN_PACE_SEC_PER_KM = 120; // 2:00/km — elite pro pace; any tighter is a typo
 const MAX_PACE_SEC_PER_KM = 1200; // 20:00/km — brisk walk
 
@@ -38,7 +38,7 @@ export function loadRunnerProfile(): RunnerProfile {
       Number.isFinite(parsed.paceSecPerKm)
         ? clampPace(parsed.paceSecPerKm)
         : DEFAULT_PACE_SEC_PER_KM;
-    const unit: DistanceUnit = parsed.unit === "mi" ? "mi" : "km";
+    const unit: DistanceUnit = parsed.unit === "km" ? "km" : "mi";
     return { paceSecPerKm: pace, unit };
   } catch {
     return DEFAULT_RUNNER_PROFILE;

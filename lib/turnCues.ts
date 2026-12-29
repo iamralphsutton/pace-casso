@@ -215,16 +215,18 @@ export function turnCues(input: LatLng[]): TurnCue[] {
 export const xmlEscape = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 
-const metres = (m: number) => (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.max(10, Math.round(m / 10) * 10)} m`);
+/** all our cities count in miles; under a tenth of one, feet */
+const howFar = (m: number) =>
+  m >= 160 ? `${(m / 1609.344).toFixed(1)} mi` : `${Math.max(50, Math.round((m * 3.28084) / 50) * 50)} ft`;
 
-/** one GPX waypoint per turn: "Turn left", "then 240 m to the next turn" */
+/** one GPX waypoint per turn: "Turn left", "then 0.2 mi to the next turn" */
 export function cueWaypoints(input: LatLng[]): string {
   const cues = turnCues(clean(input));
   return cues
     .map(
       (c, k) =>
         `<wpt lat="${c.lat}" lon="${c.lng}"><name>${xmlEscape(c.text)}</name><desc>${xmlEscape(
-          `${metres(c.atM)} from the start, then ${metres(c.nextM)} to ${k + 1 < cues.length ? "the next turn" : "the finish"}`,
+          `${howFar(c.atM)} from the start, then ${howFar(c.nextM)} to ${k + 1 < cues.length ? "the next turn" : "the finish"}`,
         )}</desc><sym>${c.kind === "u-turn" ? "U-Turn" : c.kind.endsWith("left") ? "Left" : "Right"}</sym><type>${xmlEscape(c.text)}</type></wpt>`,
     )
     .join("");

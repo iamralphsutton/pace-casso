@@ -21,7 +21,7 @@ export function runProblemText(p: RunProblem, c: RunCheck, laps?: number): strin
   }
 }
 
-export const kmAndMiles = (m: number) => formatDistance(m / 1000, "km");
+export const kmAndMiles = (m: number) => formatDistance(m / 1000, "mi");
 
 export function runClock(s: number): string {
   const h = Math.floor(s / 3600);

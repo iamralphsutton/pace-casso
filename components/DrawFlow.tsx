@@ -487,13 +487,18 @@ export default function DrawFlow({ mail, cities }: { mail: boolean; /** where we
           </div>
         ) : null}
         {error ? <p className="mt-4 text-sm text-red-700">{error}</p> : null}
+        {error && !status ? (
+          <Link href="/create" className="pace-btn-primary mt-4 inline-block px-5 py-3 text-center text-sm">
+            Create a run
+          </Link>
+        ) : null}
         {!status && !error ? <p className="mt-4 text-sm text-pace-muted">Checking…</p> : null}
         {status && (status.status === "queued" || status.status === "running") ? (
           <div className="mt-5 rounded-xl border border-pace-line bg-pace-white p-5">
             <p className="font-bebas text-lg tracking-[0.08em]">
               {status.away
                 ? "Our drawing computer is taking a nap"
-                : status.status === "queued"
+                : status.status === "queued" && checkedAt - status.createdAt > 25_000
                   ? "You're in line"
                   : "Fitting your drawing onto the streets"}
             </p>
@@ -717,6 +722,7 @@ export default function DrawFlow({ mail, cities }: { mail: boolean; /** where we
                   setEditing(null);
                 }}
                 onClose={() => setEditing(null)}
+                backCloses
               />
             ) : null}
             <a href="/draw" className="pace-tap mt-8 inline-block text-sm font-semibold text-pace-blue">

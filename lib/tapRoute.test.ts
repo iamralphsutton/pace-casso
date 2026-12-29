@@ -145,4 +145,20 @@ assert.deepStrictEqual(removePoint(addPoint(pen, C, "streets"), 1).modes, ["stre
 // simplify: wobble goes, corners stay
 assert.deepStrictEqual(simplifyLine([A, [40.755, -73.990001], B, C], 2), [A, B, C]);
 
+// a tap just past a corner: the stub out and back is dropped, a real out-and-back stays
+const corner: LatLng = [40.75, -73.98];
+const E: LatLng = [40.75, -73.975];
+const viaCorner = (pastM: number) => {
+  const tap: LatLng = [40.75 + pastM / 111195, -73.98];
+  const st = { points: [A, tap, E], modes: ["streets", "streets"] as ("streets" | "straight")[] };
+  const cache = new Map([
+    [legKey(A, tap, "streets"), { coords: [A, corner, tap], fallback: false }],
+    [legKey(tap, E, "streets"), { coords: [tap, corner, E], fallback: false }],
+  ]);
+  return lineLengthMeters(joinLegs(assembleLegs(st, cache)));
+};
+const straightOn = lineLengthMeters([A, corner, E]);
+assert.ok(viaCorner(20) - straightOn < 4, `stub left: ${viaCorner(20) - straightOn} m`);
+assert.ok(Math.abs(viaCorner(80) - straightOn - 160) < 2, "80 m out and back is meant");
+
 console.log("tapRoute tests passed");

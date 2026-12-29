@@ -96,8 +96,8 @@ export default function CreateChoice({ uploads, home, signedIn }: { uploads: Cit
             Back to the shape you picked →
           </Link>
         ) : (
-          <Link href={`/create/draw?shapes=1&city=${city}`} className="pace-tap font-semibold text-pace-blue underline underline-offset-2">
-            Or start from a ready-made shape
+          <Link href="/gallery" onClick={() => savePickedCity(city)} className="pace-tap font-semibold text-pace-blue underline underline-offset-2">
+            Or pick a ready-made run
           </Link>
         )}
       </p>

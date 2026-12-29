@@ -173,24 +173,8 @@ export function routeToGpx(
   metadata: RouteExportMetadata = {},
 ): string {
   const coords = safeRouteCoords(route);
-  const cleanLineScore = routeQualityScore(coords);
-  const connectorCount = Math.max(0, metadata.artworkConnectorCount ?? 0);
-  const artworkMatchScore =
-    typeof metadata.artworkMatchScore === "number" &&
-    Number.isFinite(metadata.artworkMatchScore)
-      ? Math.max(0, Math.min(100, Math.round(metadata.artworkMatchScore)))
-      : null;
-  const descParts = metadata.readyMade
-    ? ["Ready-made route by PaceCasso"]
-    : [`Clean line score: ${cleanLineScore}%`];
-  if (artworkMatchScore != null) {
-    descParts.push(`Artwork match score: ${artworkMatchScore}%`);
-  }
-  if (connectorCount > 0) {
-    descParts.push(
-      `Artwork connector strokes: ${connectorCount}`,
-    );
-  }
+  // our own scores stay out of the runner's file
+  const desc = metadata.readyMade ? "Ready-made route by PaceCasso" : "Made with PaceCasso";
   const pts = coords
     .map(
       ([lat, lng]) =>
@@ -216,7 +200,7 @@ export function routeToGpx(
 <gpx version="1.1" creator="PaceCasso" xmlns="http://www.topografix.com/GPX/1/1">
 ${wptBlock}  <trk>
     <name>PaceCasso route</name>
-    <desc>${escapeXml(descParts.join("; "))}</desc>
+    <desc>${desc}</desc>
     <trkseg>
 ${pts}
     </trkseg>
