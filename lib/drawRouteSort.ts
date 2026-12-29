@@ -82,19 +82,39 @@ export function shorterIndex<R extends Sortable>(ranked: RankedRoute<R>[], pick:
   return [...ranked].sort((a, b) => a.rank - b.rank).find((r) => r.route.km <= RUNNABLE_KM)?.index ?? null;
 }
 
+/** six miles: a run for a normal day (Ralph, Dec 29: pictures came back at 10 miles and up) */
+export const SHORT_KM = 9.7;
+
+/** the best match of six miles or less, when neither the star nor the shorter pick is one; shown as "Short run" */
+export function shortRunIndex<R extends Sortable>(ranked: RankedRoute<R>[], pick: number | null): number | null {
+  if (!routesScored(ranked.map((r) => r.route))) return null;
+  const star = ranked.find((r) => r.index === pick);
+  if (!star || star.route.km <= SHORT_KM) return null;
+  return [...ranked].sort((a, b) => a.rank - b.rank).find((r) => r.route.km <= SHORT_KM)?.index ?? null;
+}
+
+/** the best `max` routes; the best short one is always among them, whatever it scored beside longer ones */
+export function bestRoutes<R extends Sortable>(routes: R[], max: number): R[] {
+  const all = rankDrawRoutes(routes).map((r) => r.route);
+  const top = all.slice(0, max);
+  const short = all.find((r) => r.km <= SHORT_KM);
+  return !short || top.includes(short) ? top : [...top.slice(0, max - 1), short];
+}
+
 /**
  * The ranked routes in the order the page shows them; distance = shortest
  * first. `first` (the starred version's index) leads the best-match order,
- * with `second` (the shorter pick) behind it.
+ * with `second` (the shorter pick) and `third` (the short run) behind it.
  */
 export function sortDrawRoutes<R extends Sortable>(
   ranked: RankedRoute<R>[],
   mode: DrawSort,
   first: number | null = null,
   second: number | null = null,
+  third: number | null = null,
 ): RankedRoute<R>[] {
   if (mode === "best") {
-    const lead = (r: RankedRoute<R>) => (r.index === first ? 0 : r.index === second ? 1 : 2);
+    const lead = (r: RankedRoute<R>) => (r.index === first ? 0 : r.index === second ? 1 : r.index === third ? 2 : 3);
     return [...ranked].sort((a, b) => lead(a) - lead(b) || a.rank - b.rank);
   }
   return [...ranked].sort((a, b) => a.route.km - b.route.km || a.rank - b.rank);

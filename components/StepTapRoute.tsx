@@ -470,23 +470,30 @@ export default function StepTapRoute({
       sidebar={
         <>
           <div className="pace-highlight flex flex-col gap-0.5">
-            <span className="font-bebas text-xs tracking-[0.12em] text-pace-yellow">
+            <span className="hidden font-bebas text-xs tracking-[0.12em] text-pace-yellow lg:block">
               Draw your route
             </span>
-            <span className="font-dm text-[11px] leading-snug text-pace-muted">
+            <span className="font-dm text-[11px] leading-snug text-pace-muted max-lg:text-sm max-lg:text-pace-ink">
               {moving ? "Drag to move the map." : mode === "freehand" ? "Drag on the map to draw." : "Tap the map. We follow the streets."}
             </span>
           </div>
           {/* a phone shows this panel above the map: with the tips open it left a
               250 px strip of map to draw on (Nov 12), so there they sit behind a tap */}
-          <button
-            type="button"
-            aria-expanded={tipsOpen}
-            onClick={() => setTipsOpen((o) => !o)}
-            className="mt-2 block py-1.5 font-dm text-[13px] font-semibold text-pace-blue lg:hidden"
-          >
-            {tipsOpen ? "Hide drawing tips" : "Show drawing tips"}
-          </button>
+          <div className="mt-1 flex gap-6 lg:hidden">
+            <button
+              type="button"
+              aria-expanded={tipsOpen}
+              onClick={() => setTipsOpen((o) => !o)}
+              className="pace-tap py-1.5 font-dm text-[13px] font-semibold text-pace-blue"
+            >
+              {tipsOpen ? "Hide tips" : "Tips"}
+            </button>
+            {onSwitchToSketch ? (
+              <button type="button" onClick={onSwitchToSketch} className="pace-tap py-1.5 font-dm text-[13px] font-semibold text-pace-blue">
+                Sketch it instead
+              </button>
+            ) : null}
+          </div>
           <ul
             className={`mt-3 space-y-1.5 font-dm text-[12px] leading-snug text-pace-ink/80 lg:block ${tipsOpen ? "" : "hidden"}`}
           >
@@ -522,7 +529,7 @@ export default function StepTapRoute({
             <button
               type="button"
               onClick={onSwitchToSketch}
-              className="pace-tap mt-3 block font-dm text-[11px] font-semibold text-pace-blue underline-offset-2 hover:underline max-lg:mt-1 max-lg:text-[13px]"
+              className="mt-3 hidden font-dm text-[11px] font-semibold text-pace-blue underline-offset-2 hover:underline lg:block"
             >
               Sketch a shape, then snap it to streets
             </button>

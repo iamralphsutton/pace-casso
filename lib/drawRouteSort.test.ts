@@ -1,5 +1,5 @@
 import assert from "node:assert";
-import { pickIndex, rankDrawRoutes, routesScored, shorterIndex, sortDrawRoutes } from "./drawRouteSort";
+import { pickIndex, rankDrawRoutes, routesScored, shorterIndex, sortDrawRoutes, bestRoutes, shortRunIndex } from "./drawRouteSort";
 
 // the Nov 9 rocket as the engine delivered it: five sizes, each with a match score
 const rocket = [
@@ -95,4 +95,17 @@ assert.strictEqual(shorterIndex(boat, 2), null, "the star is short already");
 assert.strictEqual(shorterIndex(rankDrawRoutes([{ km: 40, score: 0.7 }, { km: 30, score: 0.9 }]), 1), null, "nothing under 25 km");
 assert.strictEqual(shorterIndex(rankDrawRoutes(old), null), null);
 
+// a short run is always offered, and never squeezes out more than the last one
+{
+  const long = [22, 21, 20, 19, 18].map((km, i) => ({ km, score: 0.9 - i / 100 }));
+  const five = bestRoutes([...long, { km: 9.3, score: 0.5 }, { km: 8, score: 0.45 }], 5);
+  assert.deepStrictEqual(five.map((r) => r.km), [22, 21, 20, 19, 9.3]);
+  assert.deepStrictEqual(bestRoutes(long, 5), long);
+  const ranked = rankDrawRoutes(five);
+  const pick = pickIndex(ranked);
+  assert.strictEqual(five[shortRunIndex(ranked, pick)!].km, 9.3);
+  assert.deepStrictEqual(sortDrawRoutes(ranked, "best", pick, null, shortRunIndex(ranked, pick)).map((r) => r.route.km), [22, 9.3, 21, 20, 19]);
+  assert.strictEqual(shortRunIndex(rankDrawRoutes([{ km: 6, score: 0.9 }, { km: 5, score: 0.5 }]), 0), null, "the star is short already");
+  assert.strictEqual(shortRunIndex(rankDrawRoutes(long), 0), null);
+}
 console.log("drawRouteSort.test.ts OK");

@@ -1,9 +1,9 @@
-"""Up to two more routes for a /draw job, from bend.py, beside the ones draw_job.py makes.
+"""Up to three more routes for a /draw job, from bend.py, beside the ones draw_job.py makes.
 
   python bend_job.py <lineart.png> <outdir>   -> <outdir>/bend.json
 
-{ "routes": [{km, points:[[lat,lng],...], score}] }: the best of 20 to 27 km and
-the best of 12.5 to 17.5 km. The score is eye.py's, the same scale draw_job.py ranks its picture versions on.
+{ "routes": [{km, points:[[lat,lng],...], score}] }: the best of 20 to 27 km,
+of 12.5 to 17.5 km and of 5.5 to 9.7 km (3.4 to 6 miles, Dec 29). The score is eye.py's, the same scale draw_job.py ranks its picture versions on.
 Drawings with lettering are left to draw_job.py. Written after the search and
 again after the polish, so a run stopped half way still leaves a route.
 """
@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bend as B
 import city as C
 
-BANDS = ((20.0, 27.0), (12.5, 17.5))   # a long one and a short one, km
+BANDS = ((20.0, 27.0), (12.5, 17.5), (5.5, 9.7))   # a long one, a shorter one and one most people can run, km
 JOINS = 1.22                  # a route is about this much longer than its drawing
 NODE = os.environ.get("NODE_EXE", "C:/Users/ralph/node-portable/node-v22.12.0-win-x64/node")
 

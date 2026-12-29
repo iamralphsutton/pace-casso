@@ -16,7 +16,7 @@
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { rankDrawRoutes } from "../../lib/drawRouteSort";
+import { bestRoutes } from "../../lib/drawRouteSort";
 
 const SITE = (process.env.SITE ?? "http://localhost:3000").replace(/\/$/, "");
 // the secret lives outside the repo; the same value is DRAW_WORKER_SECRET on Vercel
@@ -42,7 +42,7 @@ const ROUTES_MAX_MS = 12 * 60_000;
  * BEND=0 turns both off.
  */
 const BEND = process.env.BEND !== "0";
-const BEND_MAX_MS = 2.5 * 60_000;
+const BEND_MAX_MS = 3 * 60_000;
 const ONELINE_MAX_MS = 40_000;
 /** a match under this is not worth a card (a lone dot came out at 0.17; the poorest one reviewers still liked, 0.46) */
 const BEND_MIN_SCORE = 0.4;
@@ -332,10 +332,14 @@ async function work(job: NonNullable<Claim["job"]>): Promise<void> {
   if (job.mode === "sketch") {
     // upload -> the simple line drawing the person touches up (simplify.py, Oct 31)
     const png = path.join(dir, "lineart.png");
+    // bars, a box behind it, drips: cleaned off first, so nobody has to do that by hand (tidy.py, Dec 29)
+    const clean = path.join(dir, "tidy.png");
+    await run(PY, ["-u", "scripts/geometry/tidy.py", img, clean], path.join(dir, "tidy.log"), ONELINE_MAX_MS);
+    const src = existsSync(clean) ? clean : img;
     // job.words on a sketch job: the name the person typed, lettered in place of what is read (Nov 24)
     const code = await run(
       PY,
-      ["-u", "scripts/geometry/simplify.py", img, png, ...(job.words ? [`--words=${job.words}`] : [])],
+      ["-u", "scripts/geometry/simplify.py", src, png, ...(job.words ? [`--words=${job.words}`] : [])],
       path.join(dir, "sketch.log"),
       SKETCH_MAX_MS,
     );
@@ -354,7 +358,7 @@ async function work(job: NonNullable<Claim["job"]>): Promise<void> {
     // or the drawing that says the same does: simplify.py's first one can miss the eyes, or most of the logo
     if (BEND && lineArt && !words) {
       const one = path.join(dir, "oneline.png");
-      await run(PY, ["-u", "scripts/geometry/oneline.py", img, one, `--not=${[png, ...more].join(",")}`], path.join(dir, "oneline.log"), ONELINE_MAX_MS);
+      await run(PY, ["-u", "scripts/geometry/oneline.py", src, one, `--not=${[png, ...more].join(",")}`], path.join(dir, "oneline.log"), ONELINE_MAX_MS);
       const twin = existsSync(`${one}.same.txt`) ? path.join(dir, path.basename(readFileSync(`${one}.same.txt`, "utf8").trim())) : null;
       const best = existsSync(one) ? dataUrl(one) : twin && existsSync(twin) ? dataUrl(twin) : null;
       if (best) {
@@ -374,8 +378,8 @@ async function work(job: NonNullable<Claim["job"]>): Promise<void> {
     ENGINE === "old" ? oldEngine(img, dir) : geometryEngine(img, dir, lineart, job.words ?? null),
     BEND && ENGINE !== "old" && lineart ? extraRoutes(img, dir).catch(() => []) : [],
   ]);
-  // both engines' routes in one order, and the best five go to the page (Ralph, Dec 27)
-  const routes = extra.length ? rankDrawRoutes([...first, ...extra]).slice(0, MAX_ROUTES).map((r) => r.route) : first;
+  // both engines' routes in one order, and the best five go to the page (Ralph, Dec 27), a short one always among them (Dec 29)
+  const routes = extra.length ? bestRoutes([...first, ...extra], MAX_ROUTES) : first;
   const status = await post({ id: job.id, routes, subject, note, error: routes.length ? null : `pipeline exit ${code}` });
   console.log(`  ${routes.length} routes (${routes.map((r) => `${r.label ? `${r.label} ` : ""}${r.km} km`).join(", ")}) in ${((Date.now() - t0) / 60000).toFixed(1)} min -> ${status}`);
 }

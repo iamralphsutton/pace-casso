@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { pickIndex, rankDrawRoutes, routesScored, RUNNABLE_KM, shorterIndex, sortDrawRoutes, type DrawSort } from "../lib/drawRouteSort";
+import { pickIndex, rankDrawRoutes, routesScored, RUNNABLE_KM, shorterIndex, shortRunIndex, sortDrawRoutes, type DrawSort } from "../lib/drawRouteSort";
 import { formatDistance, formatDuration, useRunnerProfile, withMiles } from "../lib/runnerProfile";
 import { handOver, onTouchScreen } from "../lib/handOver";
 import { drawShareImage } from "../lib/shareImage";
@@ -461,7 +461,8 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
     const pick = pickIndex(ranked, Boolean(status?.goal));
     // the star can be a very long run: the best one most people can do comes right after it
     const shorter = shorterIndex(ranked, pick);
-    const place = new Map(sortDrawRoutes(ranked, sort, pick, shorter).map((r, at) => [r.index, at]));
+    const short = shortRunIndex(ranked, pick);
+    const place = new Map(sortDrawRoutes(ranked, sort, pick, shorter, short === shorter ? null : short).map((r, at) => [r.index, at]));
     return (
       <div>
         <h1 className="font-pace-heading text-3xl uppercase tracking-wide text-pace-blue sm:text-4xl">
@@ -564,13 +565,16 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
                 // pick ranked fourth the page read "Match #3" then "Match #5" (Nov 12 and 24 reviews)
                 const pickRank = ranked.find((x) => x.index === pick)?.rank ?? -1;
                 const shorterRank = ranked.find((x) => x.index === shorter)?.rank ?? rank;
-                const number = rank + 1 - (pickRank > 0 && pickRank < rank ? 1 : 0) - (shorterRank < rank ? 1 : 0);
+                const shortRank = ranked.find((x) => x.index === short)?.rank ?? rank;
+                const number = rank + 1 - (pickRank > 0 && pickRank < rank ? 1 : 0) - (shorterRank < rank ? 1 : 0) - (short !== shorter && shortRank < rank ? 1 : 0);
                 const title = scored
                   ? rank === 0
                     ? "Best match"
                     : best
                       ? "Our pick"
-                      : index === shorter
+                      : index === short
+                        ? "Short run"
+                        : index === shorter
                         ? "Shorter pick"
                         : `Match #${number}`
                   : r.label
@@ -794,23 +798,7 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
       </h1>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-pace-muted">
         <strong className="font-semibold text-pace-ink">New York City only for now.</strong>{" "}
-        {textOnly ? "Type a name or a few words and we'll turn them into a run." : "Upload a picture and we'll turn it into a run. Bold and simple works best."}
-      </p>
-      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-pace-muted">
-        It could land in Manhattan, Brooklyn or Queens, wherever it looks best.
-      </p>
-      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-pace-muted">
-        {textOnly ? (
-          "Fewer letters, shorter run."
-        ) : (
-          <>
-            <strong className="font-semibold text-pace-ink">Logo with words?</strong>{" "}Run the picture here and{" "}
-            <a href="/draw?words=1" className="text-pace-blue underline underline-offset-2">
-              the words on their own
-            </a>
-            . Each one comes out much better.
-          </>
-        )}
+        {textOnly ? "Fewer letters, shorter run." : "Bold and simple works best."}
       </p>
       <div className="mt-6 flex flex-col gap-5 rounded-xl border border-pace-line bg-pace-white p-5">
         {textOnly ? (
@@ -855,14 +843,22 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
           </form>
         ) : (
         <div className="text-sm font-semibold">
-          Your picture
+          {file ? "Your picture" : null}
           {/* the native file input reads as plain text; a real button stands in for it */}
           <div className="mt-2 flex flex-wrap items-center gap-3">
-            <label htmlFor="draw-file" className="pace-btn-ghost pace-btn-ghost--sm cursor-pointer">
+            <label htmlFor="draw-file" className={file ? "pace-btn-ghost pace-btn-ghost--sm cursor-pointer" : "pace-btn-primary cursor-pointer px-8"}>
               {file ? "Change picture" : "Choose picture"}
             </label>
-            <span className="min-w-0 truncate font-normal text-pace-muted">{file ? file.name : "No picture chosen yet"}</span>
+            {file ? <span className="min-w-0 truncate font-normal text-pace-muted">{file.name}</span> : null}
           </div>
+          {file ? null : (
+            <p className="mt-3 font-normal text-pace-muted">
+              Just words?{" "}
+              <a href="/draw?words=1" className="text-pace-blue underline underline-offset-2">
+                Run them on their own
+              </a>
+            </p>
+          )}
           <input
             id="draw-file"
             type="file"
@@ -941,7 +937,7 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
           </div>
         ) : null}
         <div className="flex max-w-md flex-col gap-4">
-          {mail ? (
+          {mail && file ? (
             <div>
               <label htmlFor="draw-email" className="text-sm font-semibold">
                 Email me when it&apos;s ready <span className="font-normal text-pace-muted">(optional)</span>
@@ -958,19 +954,18 @@ export default function DrawFlow({ mail }: { mail: boolean }) {
               />
               <p className="mt-1 text-xs text-pace-muted">One email, then we forget your address.</p>
             </div>
-          ) : (
-            <p className="text-sm text-pace-muted">
-              <strong className="text-pace-ink">Email me when it&apos;s ready:</strong>{" "}coming soon.
-            </p>
-          )}
-          <button
-            type="button"
-            disabled={!file || !editorFile || busy}
-            onClick={submit}
-            className="pace-btn-primary self-start px-8 disabled:opacity-50"
-          >
-            {busy ? "Uploading…" : "Draw it"}
-          </button>
+          ) : null}
+          {/* nothing to draw yet, so no greyed-out button either (Dec 29) */}
+          {file ? (
+            <button
+              type="button"
+              disabled={!editorFile || busy}
+              onClick={submit}
+              className="pace-btn-primary self-start px-8 disabled:opacity-50"
+            >
+              {busy ? "Uploading…" : "Draw it"}
+            </button>
+          ) : null}
           {error ? <p className="text-sm text-red-700">{error}</p> : null}
           <p className="text-xs text-pace-muted">
             We keep a copy of your {textOnly ? "words" : "picture"} to get better at this. Nobody else sees it.{" "}
