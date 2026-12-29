@@ -43,12 +43,21 @@ def pick(strokes, found, lo, hi):
     return None
 
 
-def write(strokes, found, out):
-    routes = [r for r in (pick(strokes, found, *b) for b in BANDS) if r]
+def write(strokes, found, out, had=()):
+    """had: the routes written before, one per band. The polish may add but never lose: with many new
+    candidates just over a band's length, the short one found earlier was not looked at again (Dec 29)"""
+    best = []
+    for i, b in enumerate(BANDS):
+        both = [r for r in (pick(strokes, found, *b), had[i] if had else None) if r]
+        best.append(max(both, key=lambda r: r["score"]) if both else None)
+    routes = [r for r in best if r]
     tmp = os.path.join(out, "bend.json.tmp")
     with open(tmp, "w") as f: json.dump({"routes": routes}, f)
     os.replace(tmp, os.path.join(out, "bend.json"))
-    return [(r["km"], r["score"], r["fit"]) for r in routes]
+    return best
+
+
+def said(best): return [(r["km"], r["score"], r["fit"]) for r in best if r]
 
 
 def main():
@@ -64,7 +73,8 @@ def main():
         seats = []
         for lo, hi in BANDS: seats += B.search(strokes, (lo * 1000 / JOINS / L, hi * 1000 / JOINS / L), bend=.08)
         found = trace(strokes, seats, out, pool, 1)
-        print(f"search {time.time() - t:.0f} s:", write(strokes, found, out), flush=True)
+        first = write(strokes, found, out)
+        print(f"search {time.time() - t:.0f} s:", said(first), flush=True)
         seats = []
         for lo, hi in BANDS:
             near = [[*x["pl"][:3], math.radians(x["pl"][3]), x["pl"][4]] for x in found if lo * .9 <= x["km"] <= hi * 1.2][:3]
@@ -73,7 +83,7 @@ def main():
             for seed, b in enumerate((.04, .08, .128)):
                 seats += B.search(strokes, rng, near=near, nseat=600_000, keep=1500, ntop=45, bend=b, apart=.012, seed=seed, rot=12)
         found = sorted(found + (trace(strokes, seats, out, pool, 4) if seats else []), key=lambda x: -x["score"])
-        print(f"polish {time.time() - t:.0f} s:", write(strokes, found, out), flush=True)
+        print(f"polish {time.time() - t:.0f} s:", said(write(strokes, found, out, first)), flush=True)
 
 
 if __name__ == "__main__":

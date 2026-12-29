@@ -8,10 +8,11 @@ process.env.DRAW_WORKER_SECRET = "city-test";
 
 /** a picture for Chicago only goes to a helper that has Chicago's streets (Dec 29): an older one would draw it in New York */
 async function main() {
-  const { POST } = await import("../app/api/draw-job/route");
-  const { GET } = await import("../app/api/draw-job/worker/route");
+  const { POST, GET: LOOK } = await import("../app/api/draw-job/route");
+  const { GET, POST: DONE } = await import("../app/api/draw-job/worker/route");
   const { dequeue, loadDrawJob, queuedIds } = await import("./drawJob");
   const { helperCities } = await import("./helperSeen");
+  const { CITIES, CITY_IDS } = await import("./cities");
   assert.deepStrictEqual(await queuedIds(), [], "nothing waiting here before the test");
   const made: string[] = [];
   const send = async (extra: object) => {
@@ -46,6 +47,17 @@ async function main() {
     const old = await ask();
     assert.deepStrictEqual([old?.id, old?.city], [home, "nyc"]);
     await dequeue(home);
+    // and the finished routes make it back to the page, in every city: the site used to
+    // drop every point outside New York, so each Chicago picture ended as "No route this time"
+    for (const c of CITY_IDS) {
+      const id = await send({ mode: "lineart", city: c });
+      const [a, b] = CITIES[c].center;
+      const points = [[a, b], [a + 0.12, b], [a, b + 0.12], [34.05, -118.24]];
+      await DONE(new Request("http://localhost:3000/api/draw-job/worker", { method: "POST", headers: { authorization: "Bearer city-test" }, body: JSON.stringify({ id, routes: [{ km: 8, points }] }) }));
+      const page = (await (await LOOK(new Request(`http://localhost:3000/api/draw-job?id=${id}`))).json()) as { status: string; routes: { points: number[][] }[] };
+      assert.strictEqual(page.status, "done", c);
+      assert.deepStrictEqual(page.routes[0].points.length, 3, "a point in none of our cities is still dropped");
+    }
     // the line drawing itself needs no streets: any helper can make it
     assert.strictEqual((await loadDrawJob(await send({ mode: "sketch", city: "chicago" })))?.city, undefined);
   } finally {

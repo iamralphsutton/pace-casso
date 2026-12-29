@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "PaceCasso",
     // under the icon: the space lets a phone break it as Pace / Casso, never PaceCas / so
     short_name: "Pace Casso",
-    description: "Upload a logo or a picture and get a running route that draws it on New York City streets.",
+    description: "Upload a logo or a picture and get a running route that draws it on real streets.",
     start_url: "/",
     scope: "/",
     display: "standalone",

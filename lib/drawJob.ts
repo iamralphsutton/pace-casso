@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
-import type { CityId } from "./cities";
+import { cityAt, type CityId } from "./cities";
 import { redis, redisConfigured } from "./redisRest";
 import { loadJobRecord, saveJobRecord } from "./routeJobStore";
 
@@ -247,7 +247,7 @@ export function cleanWords(raw: unknown): string | null {
   return words || null;
 }
 
-/** keep only finite lat/lng pairs inside the NYC box; drop anything else */
+/** keep only finite lat/lng pairs in or near one of our cities; drop anything else */
 export function cleanRoutes(raw: unknown): DrawRoute[] {
   if (!Array.isArray(raw)) return [];
   const out: DrawRoute[] = [];
@@ -257,7 +257,7 @@ export function cleanRoutes(raw: unknown): DrawRoute[] {
     for (const p of pts.slice(0, 20_000)) {
       if (!Array.isArray(p)) continue;
       const [lat, lng] = p as number[];
-      if (Number.isFinite(lat) && Number.isFinite(lng) && lat > 40.3 && lat < 41.1 && lng > -74.4 && lng < -73.5) {
+      if (Number.isFinite(lat) && Number.isFinite(lng) && cityAt([lat, lng])) {
         points.push([Math.round(lat * 1e6) / 1e6, Math.round(lng * 1e6) / 1e6]);
       }
     }

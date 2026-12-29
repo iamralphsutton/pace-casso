@@ -113,11 +113,11 @@ export default function CuratedRunCard({ run, reward, like, away, tabs }: { run:
       >
         <div className="relative aspect-square w-full overflow-hidden bg-white">
           {run.by ? (
-            <RouteMap line={run.coords} label={`${run.title} on the New York street map`} />
+            <RouteMap line={run.coords} label={`${run.title} on the street map`} />
           ) : (
             <Image
               src={`/curated/${run.id}.png`}
-              alt={`${run.title} — the actual route drawn on the New York street map`}
+              alt={`${run.title} — the actual route drawn on the street map`}
               fill
               sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
               className="object-cover transition group-hover:scale-[1.03]"
