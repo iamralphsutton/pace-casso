@@ -1,10 +1,11 @@
 export const INSTAGRAM = "https://www.instagram.com/pacecasso/";
 export const FACEBOOK = "https://www.facebook.com/pacecasso";
-/** Our pages elsewhere. public/landing.html has its own copy: Instagram and Facebook in its header, TikTok in its footer. */
+export const TIKTOK = "https://www.tiktok.com/@pacecasso";
+/** Our pages elsewhere, icons in the header. public/landing.html has its own copy. */
 export const SOCIAL_LINKS: { label: string; href: string }[] = [
   { label: "Instagram", href: INSTAGRAM },
   { label: "Facebook", href: FACEBOOK },
-  { label: "TikTok", href: "https://www.tiktok.com/@pacecasso" },
+  { label: "TikTok", href: TIKTOK },
 ];
 
 /** Handle for share copy (no @ required in env). */

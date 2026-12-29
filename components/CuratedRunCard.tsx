@@ -38,6 +38,8 @@ const REWARD_LABEL: Record<CardReward["status"], string> = {
  */
 export default function CuratedRunCard({ run, reward, like, away, tabs }: { run: CuratedRun; /** the other lengths of the same picture (RunStack) */ tabs?: ReactNode; reward?: CardReward; /** "0.4 mi from you" */ away?: string; /** its like button */ like?: ReactNode }) {
   const [open, setOpen] = useState(false);
+  /** the same, known at once: Back can come before the screen has caught up */
+  const isOpen = useRef(false);
   const closeButton = useRef<HTMLButtonElement>(null);
   /** this person's own version of the route, when they changed it */
   const [edited, keepEdit] = useEditedRoutes();
@@ -55,6 +57,7 @@ export default function CuratedRunCard({ run, reward, like, away, tabs }: { run:
   // an open preview is a step in the history, so Back on a phone closes it instead of leaving the page (Dec 28 review)
   const show = useCallback(() => {
     if (window.history.state?.paceRoute !== run.id) window.history.pushState({ ...window.history.state, paceRoute: run.id }, "");
+    isOpen.current = true;
     setOpen(true);
   }, [run.id]);
   const close = useCallback(() => {
@@ -64,16 +67,18 @@ export default function CuratedRunCard({ run, reward, like, away, tabs }: { run:
   useEffect(() => {
     const onPop = () => {
       const here = window.history.state?.paceRoute === run.id;
+      const was = isOpen.current;
+      isOpen.current = here;
       setOpen(here);
       // tapping a link to a # is a "pop" too: only a preview that was open has anything to tidy up
-      if (here || !open) return;
+      if (here || !was) return;
       setEditing(false);
       // so the same link opens it again
       if (window.location.hash === `#${run.id}`) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [run.id, open]);
+  }, [run.id]);
 
   // the landing page's gallery tiles link to /gallery#<id> (Ralph, Oct 30:
   // "the route gallery does nothing on the main site"), so open that preview
@@ -236,7 +241,10 @@ export default function CuratedRunCard({ run, reward, like, away, tabs }: { run:
                 <a
                   // a plain link: on Rewards itself it only changes the #, and the page then shows the form. No step back, that would undo the link
                   href={reward && reward.status !== "example" ? "/rewards#submit" : "/profile"}
-                  onClick={() => setOpen(false)}
+                  onClick={() => {
+                    isOpen.current = false;
+                    setOpen(false);
+                  }}
                   className="text-pace-blue underline underline-offset-2"
                 >
                   {reward && reward.status !== "example" ? "Ran it? Upload your run" : "Add a run"}

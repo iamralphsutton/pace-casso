@@ -1,6 +1,5 @@
 import Link from "next/link";
 import InstallAppButton from "./InstallAppButton";
-import { SOCIAL_LINKS } from "../lib/siteConfig";
 
 const PAGES = [
   ["/gallery", "Gallery"],
@@ -24,12 +23,7 @@ export default function SiteFooter() {
             {label}
           </Link>
         ))}
-        {/* Instagram and Facebook are icons in the header (Ralph, Dec 28) */}
-        {SOCIAL_LINKS.filter((l) => l.label === "TikTok").map((l) => (
-          <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" className={link}>
-            {l.label}
-          </a>
-        ))}
+        {/* Instagram, Facebook and TikTok are icons in the header (Ralph, Dec 29) */}
       </div>
       <InstallAppButton className="pace-btn-ghost pace-btn-ghost--sm mt-4 sm:hidden" />
       <p className="mt-3">© PaceCasso · Design. Run. Repeat.</p>
