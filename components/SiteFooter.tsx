@@ -17,7 +17,7 @@ const link = "pace-tap text-pace-ink hover:underline";
 /** The same footer on every page. public/landing.html has its own copy. */
 export default function SiteFooter() {
   return (
-    <footer className="mt-auto border-t border-pace-line bg-pace-warm px-[clamp(1.25rem,4vw,2.5rem)] py-8 pb-[max(2rem,env(safe-area-inset-bottom))] text-center font-dm text-base text-pace-ink">
+    <footer className="mt-auto border-t border-pace-line bg-pace-warm px-[clamp(1.25rem,4vw,2.5rem)] py-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center font-dm text-base text-pace-ink">
       <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-x-5 gap-y-1">
         {PAGES.map(([href, label]) => (
           <Link key={href} href={href} className={link}>

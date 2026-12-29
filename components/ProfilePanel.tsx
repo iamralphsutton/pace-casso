@@ -54,7 +54,20 @@ function passkeyError(e: unknown): string {
 const input = "mt-1 w-full max-w-sm rounded border border-pace-line bg-pace-white px-3 py-2 text-base";
 const ghost = "pace-btn-ghost pace-btn-ghost--sm disabled:opacity-60";
 
-function Box({ title, children }: { title: string; children: ReactNode }) {
+/** `fold`: only the title until it is tapped; "open" starts open */
+function Box({ title, fold, children }: { title: string; fold?: "open" | "closed"; children: ReactNode }) {
+  if (fold)
+    return (
+      <details open={fold === "open"} className="group mt-4 rounded-xl border border-pace-line bg-pace-white px-4 shadow-sm sm:px-6">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+          <h2 className="font-pace-heading text-xl uppercase tracking-wide">{title}</h2>
+          <span aria-hidden className="text-2xl leading-none text-pace-muted transition group-open:rotate-45">
+            +
+          </span>
+        </summary>
+        <div className="pb-5">{children}</div>
+      </details>
+    );
   return (
     <section className="mt-6 rounded-xl border border-pace-line bg-pace-white p-4 shadow-sm sm:p-6">
       <h2 className="font-pace-heading text-xl uppercase tracking-wide">{title}</h2>
@@ -397,6 +410,19 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
         <div className="min-w-0">
           <h1 className={heading}>{user.name}</h1>
           {user.city ? <p className="text-sm text-pace-muted">{user.city}</p> : null}
+          {user.zip ? <p className="text-sm text-pace-muted">Zip code {user.zip} (only you see this)</p> : null}
+          {editing || user.zip ? null : (
+            <button
+              type="button"
+              className="mr-4 mt-1 text-sm font-semibold text-pace-blue underline underline-offset-2"
+              onClick={() => {
+                setEditing(true);
+                window.setTimeout(() => document.getElementById("profile-zip")?.focus(), 50);
+              }}
+            >
+              Add your zip code
+            </button>
+          )}
           {editing ? null : (
             <button type="button" className="mt-1 text-sm text-pace-blue underline underline-offset-2" onClick={() => setEditing(true)}>
               Edit my profile
@@ -540,7 +566,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
         )}
       </Box>
 
-      <Box title="Share my PCRs">
+      <Box title="Share my PCRs" fold="closed">
         {user.shown ? (
           <>
             <p className="mt-2 text-sm">
@@ -686,7 +712,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
         </Box>
       )}
 
-      <Box title="Add a PCR">
+      <Box title="Add a PCR" fold="closed">
         <p className="mt-2 text-sm">Ran one? Add it here. Want the reward too? Use the Rewards page instead.</p>
         <form className="mt-3 space-y-3" onSubmit={submit(addRun)}>
           <div>
@@ -734,7 +760,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
         </form>
       </Box>
 
-      <Box title="Getting back in">
+      <Box title="Getting back in" fold={user.passkeys ? "closed" : "open"}>
         <p className="mt-2 text-sm">
           {user.passkeys
             ? "You're set. Sign in with your face, finger or PIN."
@@ -761,7 +787,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
         {myLink ? <PrivateLink link={myLink} forWhom="Open this on your other phone or computer." /> : null}
       </Box>
 
-      <Box title="Set up a friend">
+      <Box title="Set up a friend" fold="closed">
         <p className="mt-2 text-sm">Make them a profile and send the link.</p>
         <form
           className="mt-3"

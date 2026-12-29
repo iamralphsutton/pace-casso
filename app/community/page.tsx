@@ -3,17 +3,17 @@ import Link from "next/link";
 import MarketingNav from "../../components/MarketingNav";
 import SiteFooter from "../../components/SiteFooter";
 import Feed from "../../components/Feed";
+import MoreList from "../../components/MoreList";
 import { FollowButton } from "../../components/SocialButtons";
 import { BadgeSeal, First50Seal } from "../../components/Badges";
-import { Avatar, RoutePicture } from "../../components/PcrCard";
-import { runLink } from "../../lib/allRuns";
+import { Avatar } from "../../components/PcrCard";
 import { DEMO_RUNNERS } from "../../lib/demoRunners";
 import { topBadges } from "../../lib/badges";
 import { feedOf, followingFeed } from "../../lib/feed";
 import { getViewer } from "../../lib/viewer";
 import { kv } from "../../lib/kv";
 import { communityProfiles, withSocial, type PublicProfile } from "../../lib/profiles";
-import { kmAndMiles } from "../../lib/runMessages";
+import { formatDistance } from "../../lib/distance";
 
 export const metadata: Metadata = {
   title: "Community",
@@ -48,14 +48,14 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <MarketingNav />
-      <main className="min-h-[70dvh] bg-pace-warm px-[clamp(1rem,4vw,2.5rem)] py-10 font-dm text-pace-ink">
+      <main className="min-h-[70dvh] bg-pace-warm px-[clamp(1rem,4vw,2.5rem)] py-6 font-dm sm:py-10 text-pace-ink">
         <div className="mx-auto max-w-3xl">
           <h1 className="font-pace-heading text-3xl uppercase tracking-wide text-pace-blue sm:text-4xl">Community</h1>
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-pace-muted">
+          <p className="mt-1 max-w-2xl text-base text-pace-muted">
             Who ran what. A PCR is a PaceCasso route someone really ran.
           </p>
 
-          <h2 id="feed" className="mt-8 font-pace-heading text-xl uppercase tracking-wide">Latest runs</h2>
+          <h2 id="feed" className="mt-5 font-pace-heading text-xl uppercase tracking-wide">Latest runs</h2>
           <div className="mt-3 flex gap-2">
             <Link href="/community" scroll={false} aria-current={following ? undefined : "page"} className={tab(!following)}>
               Everyone
@@ -85,59 +85,38 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
             </p>
           )}
 
-          <h2 className="mt-10 font-pace-heading text-xl uppercase tracking-wide">Runners</h2>
+          <h2 className="mt-7 font-pace-heading text-xl uppercase tracking-wide">Runners</h2>
           {people.length ? (
-            <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {people.map((p) => {
-                // newest first; everyone here has at least one
-                const latest = p.runs[0];
-                const href = runLink(latest.routeId);
-                return (
-                  <li key={p.slug} className="flex flex-col overflow-hidden rounded-xl border border-pace-line bg-pace-white transition hover:border-pace-blue">
-                    <Link href={`/pcr/${p.slug}`} className="flex flex-1 flex-col">
-                      <span className="relative block aspect-square w-full border-b border-pace-line">
-                        <RoutePicture run={latest} />
+            <MoreList as="ul" first={5} step={10} what="runners" className="mt-3 divide-y divide-pace-line rounded-xl border border-pace-line bg-pace-white">
+              {people.map((p) => (
+                <li key={p.slug} className="flex items-center gap-3 p-3">
+                  <Link href={`/pcr/${p.slug}`} className="flex min-w-0 flex-1 items-center gap-3 hover:text-pace-blue">
+                    <Avatar photo={p.photo} name={p.name} className="h-11 w-11 text-lg" />
+                    <span className="min-w-0 text-sm">
+                      <strong className="block break-words leading-tight">{p.name}</strong>
+                      <span className="block text-xs text-pace-muted">
+                        {p.runs.length} {p.runs.length === 1 ? "PCR" : "PCRs"} · {formatDistance(p.runs.reduce((s, r) => s + r.runM, 0) / 1000, "mi").replace(/ \(.*/, "")}
                       </span>
-                      <span className="flex items-center gap-2 p-3 pb-0 text-sm">
-                        <Avatar photo={p.photo} name={p.name} className="h-9 w-9 text-base" />
-                        <span className="min-w-0">
-                          <strong className="block break-words leading-tight">{p.name}</strong>
-                          {p.city ? <span className="block text-xs text-pace-muted">{p.city}</span> : null}
-                        </span>
+                      {p.city ? <span className="block text-xs text-pace-muted">{p.city}</span> : null}
+                    </span>
+                  </Link>
+                  <span className="flex shrink-0 items-center gap-1">
+                    {p.first50 ? <First50Seal className="h-10" /> : null}
+                    {topBadges(p.runs, p.art).slice(0, 1).map((b) => (
+                      <span key={b.name} className="max-sm:hidden">
+                        <BadgeSeal badge={b} className="h-10" />
                       </span>
-                      <span className="block px-3 pb-2 pt-1 text-xs text-pace-muted">
-                        <span className="block">
-                          {p.runs.length} {p.runs.length === 1 ? "PCR" : "PCRs"} · {kmAndMiles(p.runs.reduce((s, r) => s + r.runM, 0))}
-                        </span>
-                        <span className="mt-2 flex items-center gap-1.5">
-                          {p.first50 ? <First50Seal className="h-14" /> : null}
-                          {topBadges(p.runs, p.art).map((b) => (
-                            <BadgeSeal key={b.name} badge={b} className="h-14" />
-                          ))}
-                        </span>
-                      </span>
-                    </Link>
-                    {viewer?.slug === p.slug ? null : (
-                      <span className="flex flex-wrap items-center gap-2 px-3 pb-3">
-                        <FollowButton slug={p.slug} name={p.name} on={viewer?.follows.has(p.slug) ?? false} signedIn={Boolean(viewer)} />
-                      </span>
-                    )}
-                    {/* a plain link: the gallery opens the map named after the # when its page loads */}
-                    {href ? (
-                      <a href={href} className="flex min-h-11 flex-col justify-center border-t border-pace-line px-3 py-2 text-sm font-semibold leading-tight text-pace-blue">
-                        <span className="text-xs font-normal text-pace-muted">{latest.title}</span>
-                        Run this one →
-                      </a>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
+                    ))}
+                  </span>
+                  {viewer?.slug === p.slug ? null : <FollowButton slug={p.slug} name={p.name} on={viewer?.follows.has(p.slug) ?? false} signedIn={Boolean(viewer)} />}
+                </li>
+              ))}
+            </MoreList>
           ) : (
             <p className="mt-3 rounded-xl border border-pace-line bg-pace-white p-4 text-sm">Nobody here yet. Be the first!</p>
           )}
 
-          <section className="mt-8 rounded-xl border border-pace-line bg-pace-white p-5">
+          <section className="mt-6 rounded-xl border border-pace-line bg-pace-white p-4">
             <h2 className="font-pace-heading text-xl uppercase tracking-wide">Start your own</h2>
             <p className="mt-2 text-sm leading-relaxed">
               Run a route, add it to your profile, and go public when you feel like it.
@@ -152,7 +131,7 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
             </div>
           </section>
 
-          <p className="mt-8 text-sm text-pace-muted">
+          <p className="mt-4 text-sm text-pace-muted">
             See something that shouldn&apos;t be here? Email{" "}
             <a href="mailto:hello@pacecasso.com" className="text-pace-blue underline underline-offset-2">
               hello@pacecasso.com

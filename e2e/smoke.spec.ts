@@ -319,12 +319,15 @@ test.describe("smoke", () => {
     await page.getByTitle("Preview Bay Ridge Star on the map").click();
     await expect(page.getByRole("link", { name: /See where it starts/ })).toBeVisible();
     await page.getByRole("button", { name: "Send to my watch or app" }).click();
-    await page.getByRole("button", { name: "Apple Watch" }).click();
+    await expect(page.getByRole("button", { name: "Get the file" })).toBeVisible();
+    await page.getByLabel("How do I load it?").selectOption("Apple Watch");
     await expect(page.getByRole("button", { name: "Send the link to my iPhone" })).toBeVisible();
   });
 
   test("the same picture is one card, with its lengths underneath", async ({ page }) => {
     await page.goto("/gallery");
+    const more = page.getByRole("button", { name: "Show more pictures" });
+    while (await more.count()) await more.click();
     await expect(page.getByRole("heading", { name: "The Cat", exact: true })).toHaveCount(1);
     const cat = page.getByLabel("The Cat: pick a length");
     await cat.getByText("7.5 mi").click();
@@ -334,6 +337,19 @@ test.describe("smoke", () => {
     await expect(page.getByRole("dialog")).toContainText("Fort Greene");
     await page.goto("/rewards");
     await expect(page.getByLabel(/^GAS.*pick a length$/)).toBeVisible();
+  });
+
+  test("rewards has two tabs, and links find the right one", async ({ page }) => {
+    await page.goto("/rewards#draw-gas-digital");
+    await page.getByRole("dialog").getByRole("link", { name: /Upload your run/ }).click();
+    await expect(page.getByText("Drop your run here")).toBeVisible();
+    await page.getByRole("link", { name: "GAS Downtown" }).first().click();
+    await expect(page.getByRole("dialog")).toContainText("GAS Downtown");
+    await page.goBack();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    // a picture that is not among the first twelve
+    await page.goto("/gallery#draw-dc-umbrella");
+    await expect(page.getByRole("dialog")).toContainText("Umbrella");
   });
 
   test("the gallery shows one city at a time", async ({ page }) => {

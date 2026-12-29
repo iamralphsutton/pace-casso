@@ -2,20 +2,14 @@ import Link from "next/link";
 import MarketingNav from "../../components/MarketingNav";
 import SiteFooter from "../../components/SiteFooter";
 
-const H2 = "mt-10 font-pace-heading text-xl uppercase tracking-wide text-pace-blue sm:text-2xl";
+const H2 = "mt-7 font-pace-heading text-xl uppercase tracking-wide text-pace-blue sm:text-2xl";
 
 export default function HowPage() {
   return (
     <>
       <MarketingNav />
-      <main className="min-h-[70dvh] bg-pace-white px-[clamp(1rem,4vw,2.5rem)] py-10 font-dm text-pace-ink">
+      <main className="min-h-[70dvh] bg-pace-white px-[clamp(1rem,4vw,2.5rem)] py-6 font-dm sm:py-10 text-pace-ink">
         <div className="mx-auto max-w-3xl">
-          <div className="flex items-center gap-3">
-            <span className="h-0.5 w-9 bg-pace-yellow" aria-hidden />
-            <p className="font-bebas text-sm tracking-[0.22em] text-pace-yellow">
-              Process
-            </p>
-          </div>
           <h1 className="font-pace-heading mt-2 text-3xl uppercase leading-[1.05] tracking-tight text-pace-ink sm:text-4xl md:text-5xl">
             Design. <span className="text-pace-yellow">Run.</span>{" "}
             <span
@@ -25,12 +19,12 @@ export default function HowPage() {
               Repeat.
             </span>
           </h1>
-          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-pace-muted">
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-pace-muted">
             Pick a route. Run it. Get credit.
           </p>
 
           <h2 className={H2}>1. Pick your route</h2>
-          <ul className="mt-4 grid gap-4 sm:grid-cols-3">
+          <ul className="mt-3 grid gap-3 sm:grid-cols-3">
             <Choice href="/rewards" title="Run for a reward" link="See the logos">
               Run the logo, get the reward.
             </Choice>
@@ -43,7 +37,7 @@ export default function HowPage() {
           </ul>
 
           <h2 className={H2}>Uploading a picture?</h2>
-          <ol className="mt-4 flex flex-col gap-4">
+          <ol className="mt-3 flex flex-col gap-3">
             <StepCard
               num="A"
               title="Upload your picture"
@@ -62,11 +56,11 @@ export default function HowPage() {
           </ol>
 
           <h2 className={H2}>2. Run it</h2>
-          <ol className="mt-4 flex flex-col gap-4">
+          <ol className="mt-3 flex flex-col gap-3">
             <StepCard
               num="1"
               title="Load the route"
-              body="Hit Send to my watch or app and pick yours: Garmin, Strava, COROS, Suunto or another. Some call out the turns, some don't, so try a short one first."
+              body="Hit Send to my watch or app and open the file with your running app: Garmin, Strava, COROS, Suunto or another. Some call out the turns, some don't, so try a short one first."
             />
             <StepCard
               num="2"
@@ -76,7 +70,7 @@ export default function HowPage() {
           </ol>
 
           <h2 className={H2}>3. Get credit</h2>
-          <ol className="mt-4 flex flex-col gap-4">
+          <ol className="mt-3 flex flex-col gap-3">
             <StepCard
               num="1"
               title="Send in your run"
@@ -100,7 +94,7 @@ export default function HowPage() {
             />
           </ol>
 
-          <div className="mt-12 flex flex-col items-center gap-4 border-t border-pace-line pt-10 sm:flex-row sm:justify-center">
+          <div className="mt-8 flex flex-col items-center gap-3 border-t border-pace-line pt-6 sm:flex-row sm:justify-center">
             <Link href="/gallery" className="pace-btn-primary px-8">
               Pick a route
             </Link>
@@ -127,52 +121,24 @@ export default function HowPage() {
 function Choice({ href, title, link, children }: { href: string; title: string; link: string; children: React.ReactNode }) {
   return (
     <li>
-      <Link href={href} className="flex h-full flex-col border border-pace-line border-t-[3px] border-t-pace-yellow bg-pace-warm p-5 hover:border-pace-blue">
+      <Link href={href} className="flex h-full flex-col border border-pace-line border-t-[3px] border-t-pace-yellow bg-pace-warm p-3 hover:border-pace-blue">
         <strong className="font-bebas text-lg tracking-[0.1em]">{title}</strong>
         <span className="mt-1 flex-1 text-sm leading-relaxed text-pace-muted">{children}</span>
-        <span className="mt-3 text-sm font-semibold text-pace-blue">{link} →</span>
+        <span className="mt-1 text-sm font-semibold text-pace-blue">{link} →</span>
       </Link>
     </li>
   );
 }
 
-function StepCard({
-  num,
-  title,
-  body,
-  tip,
-}: {
-  num: string;
-  title: string;
-  body: React.ReactNode;
-  tip?: string;
-}) {
+function StepCard({ num, title, body }: { num: string; title: string; body: React.ReactNode }) {
   return (
-    <li className="relative overflow-hidden border border-pace-line border-t-[3px] border-t-pace-yellow bg-pace-warm p-5 sm:p-6">
-      <span
-        className="pointer-events-none absolute right-4 top-2 font-pace-heading text-5xl leading-none text-pace-yellow/15"
-        aria-hidden
-      >
+    <li className="flex items-start gap-3">
+      <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center border-2 border-pace-yellow bg-pace-yellow/15 font-bebas text-sm">
         {num}
       </span>
-      <div className="relative flex items-start gap-4">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center border-2 border-pace-yellow bg-pace-yellow/15 font-bebas text-xs text-pace-ink">
-          {num}
-        </div>
-        <div className="min-w-0 flex-1">
-          <h3 className="font-bebas text-base tracking-[0.1em] text-pace-ink">
-            {title}
-          </h3>
-          <div className="mt-1 text-sm leading-relaxed text-pace-muted">
-            {body}
-          </div>
-          {tip && (
-            <p className="mt-3 rounded border-l-2 border-pace-blue bg-pace-blue/5 px-3 py-2 text-xs leading-relaxed text-pace-ink">
-              {tip}
-            </p>
-          )}
-        </div>
-      </div>
+      <p className="text-sm leading-relaxed text-pace-muted">
+        <strong className="text-pace-ink">{title}.</strong> {body}
+      </p>
     </li>
   );
 }

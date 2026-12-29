@@ -119,8 +119,11 @@ export function MyBadges({ runs, art, likes, first50 }: { runs: Ran; art?: numbe
           )
           .join(" ") || "You have them all. Wow."}
       </p>
-      <ul aria-label="Badges" className="mt-4 flex flex-wrap gap-x-4 gap-y-4">
-        {first50 ? <Item name="1st 50" seal={<First50Seal className="h-20" />} /> : null}
+      <BadgeRow runs={runs} art={art} likes={likes} first50={first50} />
+      {/* the ones to go for, out of the way until asked for */}
+      <details className="mt-3">
+        <summary className="pace-tap cursor-pointer text-sm font-semibold text-pace-blue">See all badges</summary>
+      <ul aria-label="All badges" className="mt-4 flex flex-wrap gap-x-4 gap-y-4">
         {BADGES.filter((b) => b.kind !== "extra").map((b) => (
           <Item key={b.name} name={b.name} off={!got.has(b.name)} seal={<BadgeSeal badge={b} off={!got.has(b.name)} className="h-20" />} />
         ))}
@@ -138,6 +141,7 @@ export function MyBadges({ runs, art, likes, first50 }: { runs: Ran; art?: numbe
           </li>
         ))}
       </ul>
+      </details>
     </>
   );
 }

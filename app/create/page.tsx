@@ -14,7 +14,7 @@ export default async function CreatePage() {
   return (
     <>
       <MarketingNav />
-      <main className="min-h-[70dvh] bg-pace-warm px-[clamp(1rem,4vw,2.5rem)] py-10 font-dm text-pace-ink">
+      <main className="min-h-[70dvh] bg-pace-warm px-[clamp(1rem,4vw,2.5rem)] py-6 font-dm sm:py-10 text-pace-ink">
         <CreateChoice uploads={uploads} home={viewer?.city ?? null} signedIn={Boolean(viewer)} />
       </main>
       <SiteFooter />

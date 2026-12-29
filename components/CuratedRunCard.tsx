@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { CuratedRun } from "../lib/curatedManhattanRuns";
 import type { CardReward } from "../lib/rewardCampaigns";
-import { formatDistance } from "../lib/distance";
+import { formatDistance, KM_PER_MI } from "../lib/distance";
 import { isLoop } from "../lib/galleryBrowse";
 import { estimateSeconds, formatDuration, useRunnerProfile } from "../lib/runnerProfile";
 import { useEditedRoutes } from "../lib/editedRoutes";
@@ -65,14 +65,15 @@ export default function CuratedRunCard({ run, reward, like, away, tabs }: { run:
     const onPop = () => {
       const here = window.history.state?.paceRoute === run.id;
       setOpen(here);
-      if (here) return;
+      // tapping a link to a # is a "pop" too: only a preview that was open has anything to tidy up
+      if (here || !open) return;
       setEditing(false);
       // so the same link opens it again
       if (window.location.hash === `#${run.id}`) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [run.id]);
+  }, [run.id, open]);
 
   // the landing page's gallery tiles link to /gallery#<id> (Ralph, Oct 30:
   // "the route gallery does nothing on the main site"), so open that preview
@@ -119,30 +120,27 @@ export default function CuratedRunCard({ run, reward, like, away, tabs }: { run:
               src={`/curated/${run.id}.png`}
               alt={`${run.title} — the actual route drawn on the street map`}
               fill
-              sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+              sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
               className="object-cover transition group-hover:scale-[1.03]"
             />
           )}
         </div>
-        <div className="border-t border-pace-line p-4">
-          <h3 className="font-bebas text-lg tracking-[0.08em] text-pace-ink">
+        <div className="w-full border-t border-pace-line p-2.5 sm:p-3">
+          <h3 className="font-bebas text-lg leading-tight tracking-[0.06em] text-pace-ink">
             {run.title}
           </h3>
-          <p className="mt-0.5 text-sm font-semibold text-pace-ink">{takes(run.distanceKm)}</p>
-          <p className="mt-0.5 text-xs text-pace-muted">{place}</p>
+          {/* short here; kilometers, the joke and the hills are in the preview */}
+          <p className="mt-0.5 text-sm font-semibold text-pace-ink">
+            {(run.distanceKm / KM_PER_MI).toFixed(1)} mi <span className="font-normal text-pace-muted">· {formatDuration(estimateSeconds(run.distanceKm, paceSecPerKm))}</span>
+          </p>
+          <p className="mt-0.5 text-xs leading-snug text-pace-muted">{place}</p>
           {away ? <p className="mt-1 text-xs font-semibold">{away}</p> : null}
           {reward ? (
-            <p className="mt-3 rounded border-l-2 border-pace-yellow bg-pace-warm px-3 py-2 text-sm">
+            <p className="mt-2 rounded border-l-2 border-pace-yellow bg-pace-warm px-2 py-1.5 text-sm leading-snug">
               <span className="block text-[11px] font-semibold text-pace-muted">{REWARD_LABEL[reward.status]}</span>
               <strong>{reward.text}</strong>
             </p>
           ) : null}
-          <p className="mt-2 text-xs leading-relaxed text-pace-muted">
-            {run.blurb}
-          </p>
-          <p className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-pace-blue">
-            Preview on map →
-          </p>
         </div>
       </button>
       {tabs}
@@ -165,6 +163,7 @@ export default function CuratedRunCard({ run, reward, like, away, tabs }: { run:
                 </h3>
                 <p className="mt-0.5 text-sm font-semibold text-pace-ink">{takes(mine?.km ?? run.distanceKm)}</p>
                 <p className="mt-0.5 text-xs text-pace-muted">{mine ? "With your changes" : place}</p>
+                <p className="mt-0.5 text-xs text-pace-muted">{run.blurb}</p>
               </div>
               <button
                 ref={closeButton}
@@ -234,14 +233,14 @@ export default function CuratedRunCard({ run, reward, like, away, tabs }: { run:
                 ) : (
                   <>Your reward: {reward.text}.</>
                 )}{" "}
-                <Link
+                <a
+                  // a plain link: on Rewards itself it only changes the #, and the page then shows the form. No step back, that would undo the link
                   href={reward && reward.status !== "example" ? "/rewards#submit" : "/profile"}
-                  // on Rewards itself the form is further down this page, under the preview; no step back, that would undo the link
                   onClick={() => setOpen(false)}
                   className="text-pace-blue underline underline-offset-2"
                 >
                   {reward && reward.status !== "example" ? "Ran it? Upload your run" : "Add a run"}
-                </Link>
+                </a>
                 {mine ? (
                   <>
                     {" "}
@@ -256,8 +255,8 @@ export default function CuratedRunCard({ run, reward, like, away, tabs }: { run:
                 <button type="button" onClick={() => setEditing(true)} className="pace-btn-ghost pace-btn-ghost--sm max-sm:col-span-2">
                   Edit route
                 </button>
-                <button type="button" aria-expanded={sending} onClick={() => setSending((v) => !v)} className="pace-btn-primary px-4 py-2 text-xs max-sm:order-first max-sm:col-span-2">
-                  {sending ? "Hide the steps" : "Send to my watch or app"}
+                <button type="button" aria-expanded={sending} onClick={() => setSending((v) => !v)} className={`${sending ? "pace-btn-ghost pace-btn-ghost--sm" : "pace-btn-primary px-4 py-2 text-xs"} max-sm:order-first max-sm:col-span-2`}>
+                  {sending ? "Back to the map" : "Send to my watch or app"}
                 </button>
               </div>
             </div>

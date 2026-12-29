@@ -9,6 +9,7 @@ import { loadPickedCity, savePickedCity, setHomeCity } from "../lib/pickedCity";
 import { groupRuns } from "../lib/runGroups";
 import type { LatLng } from "../lib/turnCues";
 import CityPicker from "./CityPicker";
+import MoreList from "./MoreList";
 import RunStack from "./RunStack";
 import { LikeButton } from "./SocialButtons";
 
@@ -134,7 +135,7 @@ export default function GalleryBrowser({ runs, signedIn, home, homeCity, childre
       <p role="status" className={asking || note ? "mt-1 text-sm text-pace-muted" : "sr-only"}>
         {asking ? "Finding you…" : (note ?? `${cards.length} ${cards.length === 1 ? "picture" : "pictures"}`)}
       </p>
-      <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <MoreList first={12} what="pictures" className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
         {cards.map((stack) => (
           <RunStack
             // sorted or filtered again, a card opens on the route that put it there
@@ -146,7 +147,7 @@ export default function GalleryBrowser({ runs, signedIn, home, homeCity, childre
             }))}
           />
         ))}
-      </div>
+      </MoreList>
     </>
   );
 }

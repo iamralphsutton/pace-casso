@@ -32,10 +32,10 @@ function Shot({ src, alt, label, note }: { src: string; alt: string; label: stri
   return (
     <figure className="overflow-hidden rounded-xl border border-pace-line bg-pace-white shadow-sm">
       <div className="relative aspect-square w-full bg-white">
-        <Image src={src} alt={alt} fill sizes="(min-width: 640px) 33vw, 100vw" className="object-contain" />
+        <Image src={src} alt={alt} fill sizes="33vw" className="object-contain" />
       </div>
-      <figcaption className="border-t border-pace-line p-3">
-        <span className="block font-bebas text-lg tracking-[0.08em]">{label}</span>
+      <figcaption className="border-t border-pace-line p-2 sm:p-3">
+        <span className="block font-bebas text-base leading-tight tracking-[0.06em] sm:text-lg">{label}</span>
         {note ? <span className="text-xs text-pace-muted">{note}</span> : null}
       </figcaption>
     </figure>
@@ -50,18 +50,18 @@ export default function SponsorsPage() {
   return (
     <>
       <MarketingNav />
-      <main className="min-h-[70dvh] bg-pace-warm px-[clamp(1rem,4vw,2.5rem)] py-10 font-dm text-pace-ink">
+      <main className="min-h-[70dvh] bg-pace-warm px-[clamp(1rem,4vw,2.5rem)] py-6 font-dm sm:py-10 text-pace-ink">
         <div className="mx-auto max-w-4xl">
           <h1 className="font-pace-heading text-3xl uppercase tracking-wide text-pace-blue sm:text-5xl">Get your logo run</h1>
           <p className="mt-3 max-w-xl text-base leading-relaxed">
             We turn your logo into a running route. People run it. You reward them.
           </p>
-          <a href="#send" className="pace-btn-primary mt-6 inline-block px-8">
+          <a href="#send" className="pace-btn-primary mt-4 inline-block px-8">
             Send us your logo
           </a>
 
-          <h2 className={`${H2} mt-12`}>Here&apos;s one: {gas.sponsor}</h2>
-          <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          <h2 className={`${H2} mt-8`}>Here&apos;s one: {gas.sponsor}</h2>
+          <div className="mt-3 grid grid-cols-3 gap-2 sm:gap-4">
             <Shot src="/sponsors/gas-digital.png" alt={`The ${gas.sponsor} logo: a gas pump and a person in headphones`} label="The logo" />
             <Shot
               src={`/curated/${full.id}.png`}
@@ -83,19 +83,20 @@ export default function SponsorsPage() {
             </Link>
           </p>
 
-          <h2 className={`${H2} mt-12`}>How it works</h2>
-          <ol className="mt-4 grid gap-4 sm:grid-cols-3">
+          <h2 className={`${H2} mt-8`}>How it works</h2>
+          <ol className="mt-3 grid gap-3 sm:grid-cols-3">
             {STEPS.map(([title, body], i) => (
-              <li key={title} className="rounded-xl border border-pace-line bg-pace-white p-4">
-                <span className="font-pace-heading text-2xl text-pace-yellow">{i + 1}</span>
-                <h3 className="font-bebas text-lg tracking-[0.08em]">{title}</h3>
-                <p className="mt-1 text-sm text-pace-muted">{body}</p>
+              <li key={title} className="rounded-xl border border-pace-line bg-pace-white p-3">
+                <h3 className="font-bebas text-lg tracking-[0.08em]">
+                  {i + 1}. {title}
+                </h3>
+                <p className="text-sm text-pace-muted">{body}</p>
               </li>
             ))}
           </ol>
 
-          <h2 className={`${H2} mt-12`}>What you get</h2>
-          <ul className="mt-4 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+          <h2 className={`${H2} mt-8`}>What you get</h2>
+          <ul className="mt-3 grid gap-x-8 gap-y-3 sm:grid-cols-2">
             {PERKS.map(([title, body]) => (
               <li key={title} className="border-l-2 border-pace-yellow pl-4">
                 <h3 className="font-semibold">{title}</h3>
@@ -104,7 +105,7 @@ export default function SponsorsPage() {
             ))}
           </ul>
 
-          <div id="send" className="mt-12 scroll-mt-28 border-t border-pace-line pt-10">
+          <div id="send" className="mt-8 scroll-mt-28">
             <h2 className={H2}>Send us your logo</h2>
             <p className="mb-5 mt-2 text-sm text-pace-muted">Tell us who you are and what runners get. We&apos;ll show you the run.</p>
             <LogoForm />

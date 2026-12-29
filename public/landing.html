@@ -1396,6 +1396,61 @@
           display: block;
         }
       }
+
+      /* Less scrolling (Ralph, Dec 29) */
+      .section-rewards,
+      .section-how,
+      .section-gallery {
+        padding-top: 1.75rem;
+        padding-bottom: 1.75rem;
+      }
+      .gallery__grid {
+        grid-template-columns: repeat(4, 1fr);
+        grid-template-rows: none;
+      }
+      .gallery__head,
+      .section-how .how__headline {
+        margin-bottom: 1rem;
+      }
+      .how-card {
+        padding: 1rem 1.25rem;
+      }
+      .section-rewards h2,
+      .section-how .how__headline,
+      .gallery__head h2 {
+        font-size: clamp(2rem, 4vw, 3rem);
+      }
+      @media (max-width: 900px) {
+        .gallery__grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .rewards__actions {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          margin-top: 1rem;
+        }
+        .rewards__actions .btn {
+          padding-left: 0.5rem;
+          padding-right: 0.5rem;
+          text-align: center;
+        }
+        .how__grid {
+          gap: 0.6rem;
+        }
+        .how-card {
+          display: grid;
+          grid-template-columns: auto 1fr;
+          column-gap: 0.9rem;
+          padding: 0.8rem 1rem;
+        }
+        .how-card__icon {
+          grid-row: span 2;
+          margin: 0;
+        }
+        .how-card h3 {
+          margin: 0;
+        }
+      }
     </style>
   </head>
   <body>
@@ -1500,7 +1555,7 @@
         <div class="hero__stats reveal" style="--d: 0.6s">
           <div class="stat">
             <div class="stat__num">NYC</div>
-            <div class="stat__label">Uploads &middot; 5 cities to draw in</div>
+            <div class="stat__label">And Chicago, San Francisco, DC</div>
           </div>
           <div class="stat">
             <div class="stat__num">Watch</div>
@@ -1602,7 +1657,6 @@
         </h2>
         <div class="how__grid">
           <article class="how-card">
-            <span class="how-card__wm" aria-hidden="true">01</span>
             <div class="how-card__icon">01</div>
             <h3>Pick Your Route</h3>
             <p>
@@ -1612,7 +1666,6 @@
             </p>
           </article>
           <article class="how-card">
-            <span class="how-card__wm" aria-hidden="true">02</span>
             <div class="how-card__icon">02</div>
             <h3>Go Run It</h3>
             <p>
@@ -1620,7 +1673,6 @@
             </p>
           </article>
           <article class="how-card">
-            <span class="how-card__wm" aria-hidden="true">03</span>
             <div class="how-card__icon">03</div>
             <h3>Get Your Reward</h3>
             <p>
@@ -1640,13 +1692,6 @@
           <h2>Route Gallery</h2>
         </div>
         <div class="gallery__grid">
-          <a class="gallery__cell gallery__cell--tall" href="/gallery#draw-guitar">
-            <img src="/curated/draw-guitar.png" alt="A guitar as a running route on New York streets" loading="lazy" decoding="async" />
-            <div class="gallery__caption">
-              <strong>Guitar</strong>
-              Brooklyn · 7.7 mi
-            </div>
-          </a>
           <a class="gallery__cell" href="/gallery#draw-short-bolt">
             <img src="/curated/draw-short-bolt.png" alt="A lightning bolt as a running route on New York streets" loading="lazy" decoding="async" />
             <div class="gallery__caption">
@@ -1680,55 +1725,6 @@
           Tap one to run it, or see the whole <a href="/gallery">Gallery</a>.
           Maps © OpenStreetMap contributors · © Esri.
         </p>
-      </div>
-    </section>
-
-    <section class="section-community" id="community">
-      <div class="section-community__inner">
-        <div class="section-label">Community</div>
-        <h2 class="community__headline">
-          Where miles make <span class="gold">masterpieces</span>
-        </h2>
-        <p class="community__lead">
-          See who ran what. Then add yours.
-        </p>
-        <div class="community__grid">
-          <article class="community-card">
-            <h3>Collect your PCRs</h3>
-            <p>
-              PCR = a PaceCasso route you actually ran. Collect them all.
-            </p>
-          </article>
-          <article class="community-card">
-            <h3>Show them off</h3>
-            <p>
-              Private until you say so. Go public and share your page.
-            </p>
-          </article>
-          <article class="community-card">
-            <h3>Earn rewards</h3>
-            <p>
-              Run a logo, get something back. We&apos;re testing it with Gas Digital.
-            </p>
-          </article>
-        </div>
-        <div class="community__footer">
-          <a class="btn btn--ghost" href="/community">Community hub →</a>
-          <a class="btn btn--yellow" href="/create">Create</a>
-        </div>
-      </div>
-    </section>
-
-    <section class="cta-band">
-      <div>
-        <p class="cta-band__eyebrow">YOUR TURN</p>
-        <h2>
-          READY TO<br />
-          <span class="gold">Run your logo?</span>
-        </h2>
-      </div>
-      <div class="cta-band__actions">
-        <a class="btn btn--cta" href="/create">Create →</a>
       </div>
     </section>
 

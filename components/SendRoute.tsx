@@ -17,9 +17,10 @@ type Props = {
 };
 
 /**
- * "Send to my watch or app" (Dec 27): pick the app, get the right file and the
- * steps for the device in your hand. Replaces "GPX", "Garmin file" and "Share GPX",
- * which asked the runner to know which one their watch wants.
+ * "Send to my watch or app": one button for the file, because it is the same GPX
+ * for nearly all of them (Ralph, Dec 29: "do you need every phone and OS option
+ * if they are all GPX files?"). The app is only picked for the steps; Garmin on
+ * a computer then gets its own kind of file.
  */
 export default function SendRoute({ file, link = null, changed = false }: Props) {
   const [device, setDevice] = useState<Device>("computer");
@@ -37,12 +38,13 @@ export default function SendRoute({ file, link = null, changed = false }: Props)
     }
   }, []);
 
-  const choose = (a: SendApp) => {
+  const choose = (a: SendApp | null) => {
     setApp(a);
     setDone(null);
     setNext(null);
     try {
-      localStorage.setItem(LAST_APP, a);
+      if (a) localStorage.setItem(LAST_APP, a);
+      else localStorage.removeItem(LAST_APP);
     } catch {
       /* not remembered, that's all */
     }
@@ -55,11 +57,11 @@ export default function SendRoute({ file, link = null, changed = false }: Props)
     if (device !== "computer" && canShareGpx()) {
       const how = await shareRouteFile(f);
       setDone(how === "shared" ? "Sent!" : null);
-      if (how === "saved" && app) setNext(afterSaving(app, device));
+      if (how === "saved") setNext(afterSaving(app ?? "other", device));
       return;
     }
     saveFile(f);
-    const then = app ? afterSaving(app, device) : null;
+    const then = afterSaving(app ?? "other", device);
     setNext(then);
     setDone(then ? null : `Downloading ${f.name}`);
   };
@@ -84,46 +86,41 @@ export default function SendRoute({ file, link = null, changed = false }: Props)
   const plan = app ? sendPlan(app, device) : null;
   return (
     <div className="border-t border-pace-line bg-pace-warm px-4 py-3 text-sm text-pace-ink">
-      <p className="font-semibold">Where do you want it?</p>
-      <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Your watch or app">
-        {SEND_APPS.map((a) => (
-          <button
-            key={a}
-            type="button"
-            aria-pressed={app === a}
-            onClick={() => choose(a)}
-            className={`min-h-10 rounded border px-3 py-2 font-bebas text-xs tracking-[0.1em] transition ${
-              app === a ? "border-pace-blue bg-pace-blue text-white" : "border-pace-line bg-pace-white text-pace-ink hover:border-pace-blue"
-            }`}
-          >
-            {APP_NAME[a]}
-          </button>
-        ))}
-      </div>
+      <button type="button" onClick={() => void get(plan?.file ?? "gpx")} className="pace-btn-primary w-full px-5 sm:w-auto">
+        Get the file
+      </button>
+      <p className="mt-2 text-xs text-pace-muted">One GPX file. Works with Garmin, Strava, COROS, Suunto and most running apps.</p>
+      <label className="mt-2 flex flex-wrap items-center gap-x-2">
+        <span className="font-semibold">How do I load it?</span>
+        <select
+          value={app ?? ""}
+          onChange={(e) => choose(SEND_APPS.find((a) => a === e.target.value) ?? null)}
+          className="min-h-11 cursor-pointer border-0 border-b-2 border-pace-line bg-transparent py-2 pr-1 text-base hover:border-pace-ink"
+        >
+          <option value="">Pick your app</option>
+          {SEND_APPS.map((a) => (
+            <option key={a} value={a}>
+              {APP_NAME[a]}
+            </option>
+          ))}
+        </select>
+      </label>
       {plan ? (
         <>
           {plan.steps.length > 1 && plan.file ? (
-            <ol className="mt-3 list-decimal space-y-1 pl-5 leading-relaxed">
+            <ol className="mt-2 list-decimal space-y-1 pl-5 leading-relaxed">
               {plan.steps.map((s) => (
                 <li key={s}>{s}</li>
               ))}
             </ol>
           ) : (
-            <p className="mt-3 leading-relaxed">{plan.steps.join(" ")}</p>
+            <p className="mt-2 leading-relaxed">{plan.steps.join(" ")}</p>
           )}
-          {plan.file ? (
-            <button type="button" onClick={() => void get(plan.file)} className="pace-btn-primary mt-3 px-5 py-2 text-xs">
-              Get the file
-            </button>
-          ) : link ? (
-            <button type="button" onClick={() => void passLink()} className="pace-btn-primary mt-3 px-5 py-2 text-xs">
+          {!plan.file && link ? (
+            <button type="button" onClick={() => void passLink()} className="pace-btn-ghost pace-btn-ghost--sm mt-3">
               Send the link to my {plan.go}
             </button>
-          ) : (
-            <button type="button" onClick={() => void get("gpx")} className="pace-btn-primary mt-3 px-5 py-2 text-xs">
-              Get the file anyway
-            </button>
-          )}
+          ) : null}
           {!plan.file && link && changed ? <p className="mt-2 text-xs text-pace-muted">Your changes stay on this device. The link opens our version.</p> : null}
         </>
       ) : null}

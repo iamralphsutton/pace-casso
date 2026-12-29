@@ -43,16 +43,13 @@ export default async function GalleryPage() {
   return (
     <>
       <MarketingNav />
-      <main className="min-h-[70dvh] bg-pace-warm px-[clamp(1rem,4vw,2.5rem)] py-10 font-dm text-pace-ink">
+      <main className="min-h-[70dvh] bg-pace-warm px-[clamp(1rem,4vw,2.5rem)] py-6 font-dm sm:py-10 text-pace-ink">
         <div className="mx-auto max-w-5xl">
           <h1 className="font-pace-heading text-3xl uppercase tracking-wide text-pace-blue sm:text-4xl">
             Gallery
           </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-pace-muted">
-            Real routes on real streets. Pick one and go.
-          </p>
           <GalleryBrowser runs={runs} signedIn={Boolean(viewer)} home={viewer?.home ?? null} homeCity={viewer?.city ?? null}>
-            <p className="mt-5 max-w-2xl rounded border-l-2 border-pace-yellow bg-pace-white px-3 py-2 text-sm">
+            <p className="mt-2 text-sm">
               Want something for your miles?{" "}
               <Link href="/rewards" className="font-semibold text-pace-blue underline underline-offset-2">
                 Run a logo, get a reward
@@ -60,7 +57,7 @@ export default async function GalleryPage() {
             </p>
           </GalleryBrowser>
 
-          <p id="runners" className="mt-10 scroll-mt-28 text-sm text-pace-muted">
+          <p id="runners" className="mt-6 scroll-mt-28 text-sm text-pace-muted">
             Made one yourself?{" "}
             <Link href="/profile#my-routes" className="font-semibold text-pace-blue underline underline-offset-2">
               Submit yours
@@ -70,14 +67,6 @@ export default async function GalleryPage() {
             Map imagery © OpenStreetMap contributors · © CARTO · © Esri
           </p>
 
-          <div className="mt-12 flex flex-col items-center gap-4 border-t border-pace-line pt-10 text-center">
-            <p className="max-w-md text-sm text-pace-muted">
-              Got your own idea?
-            </p>
-            <Link href="/create" className="pace-btn-primary px-8">
-              Create
-            </Link>
-          </div>
         </div>
       </main>
       <SiteFooter />
