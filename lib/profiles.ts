@@ -5,6 +5,8 @@ import { CITIES, cityAt } from "./cities";
 import type { CuratedRun } from "./curatedManhattanRuns";
 import { approvedEntry, entriesOf, entryPoints, listEntries, removeAllOf, routePrint, takeBack, type GalleryEntry } from "./galleryStore";
 import { followerCount, GALLERY, likesOf, removeSocial, runId } from "./social";
+import { dropNotices, note } from "./notices";
+import { removeWins, winsOf } from "./pcrMonth";
 import { mailbox, runFingerprint } from "./rewards";
 import { checkRun, type RunCheck, type RunPoint } from "./runCheck";
 import { alongMeters, type LatLng } from "./turnCues";
@@ -39,6 +41,10 @@ export type User = {
   /** the public page /pcr/<slug>; the address stays the same when it is switched off and on again */
   slug?: string;
   shown?: boolean;
+  /** an email a day at most when someone likes or runs something of theirs; off until they say so */
+  notify?: boolean;
+  /** in the "turn them off" link of those emails */
+  noticeKey?: string;
 };
 /** a route from someone's own drawing, kept so they can run it and send the run in */
 export type OwnRoute = { id: string; title: string; km: number; points: LatLng[]; added: number; /** left out of the public page */ hidden?: boolean };
@@ -65,7 +71,7 @@ const DAY = 86_400;
 const MAX_RUNS = 1000;
 const MAX_OWN = 50;
 /** enough points to draw the shape of a route on a card */
-const CARD_POINTS = 300;
+export const CARD_POINTS = 300;
 
 const hash = (s: string) => crypto.createHash("sha256").update(s).digest("hex");
 const token = () => crypto.randomBytes(32).toString("base64url");
@@ -215,6 +221,8 @@ export async function deleteUser(kv: Kv, user: User): Promise<void> {
   }
   await removeAllOf(kv, user.id);
   await removeSocial(kv, user.id, user.slug);
+  await dropNotices(kv, user.id, true);
+  if (user.slug) await removeWins(kv, user.slug);
   for (const f of await waitingFriends(kv, user)) await kv.del(`profile:made-by:${f.id}`);
   for (const k of [runsKey, ownKey, photoKey, friendsKey]) await kv.del(k(user.id));
   await kv.del(userKey(user.id));
@@ -227,7 +235,7 @@ export async function listRuns(kv: Kv, userId: string): Promise<SavedRun[]> {
 }
 
 /** every so many points, always with both ends */
-function thin(points: LatLng[], max: number): LatLng[] {
+export function thin(points: LatLng[], max: number): LatLng[] {
   const every = Math.max(1, (points.length - 1) / (max - 1));
   const out: LatLng[] = [];
   for (let i = 0; i < points.length - 1; i += every) out.push(points[Math.floor(i)]);
@@ -321,7 +329,7 @@ export async function setRunHidden(kv: Kv, user: User, key: string, hidden: bool
 export type PublicRun = Pick<SavedRun, "routeId" | "title" | "at" | "runM" | "line"> & { /** names it for likes */ id: string; likes?: number; /** the company, when the route is its logo */ brand?: string; sponsor?: string };
 /** a route they made; `galleryId` once it is in the Gallery */
 export type PublicRoute = { title: string; km: number; line: LatLng[]; galleryId?: string };
-export type PublicProfile = { slug: string; name: string; city?: string; photo: string | null; runs: PublicRun[]; /** the routes they made, in the Gallery or not */ routes?: PublicRoute[]; /** how many of theirs are in the Gallery */ art?: number; /** one of the first 50 public pages */ first50?: boolean; followers?: number; /** on their runs and Gallery routes together */ likes?: number };
+export type PublicProfile = { slug: string; name: string; city?: string; photo: string | null; runs: PublicRun[]; /** the routes they made, in the Gallery or not */ routes?: PublicRoute[]; /** how many of theirs are in the Gallery */ art?: number; /** one of the first 50 public pages */ first50?: boolean; followers?: number; /** on their runs and Gallery routes together */ likes?: number; /** the months they had the PCR of the month: "2027-01" */ months?: string[] };
 
 /** adds the likes and followers to a public page */
 export async function withSocial(kv: Kv, p: PublicProfile, galleryIds: string[] = []): Promise<PublicProfile> {
@@ -336,6 +344,14 @@ export async function isFirst50(kv: Kv, slug: string): Promise<boolean> {
   return slug in pages && Object.values(pages).filter((at) => Number(at) < Number(pages[slug])).length < 50;
 }
 
+/** the addresses of every public page */
+export const publicPages = async (kv: Kv) => Object.keys(await kv.hall(COMMUNITY));
+/** whose public page this is */
+export async function pageOwner(kv: Kv, slug: string): Promise<User | null> {
+  const id = await kv.get(slugKey(slug));
+  return id ? getUser(kv, id) : null;
+}
+
 export async function publicProfile(kv: Kv, slug: string): Promise<PublicProfile | null> {
   if (!/^[0-9a-f]{16}$/.test(slug)) return null;
   const id = await kv.get(slugKey(slug));
@@ -344,13 +360,13 @@ export async function publicProfile(kv: Kv, slug: string): Promise<PublicProfile
   const runs = (await listRuns(kv, user.id))
     .filter((r) => !r.hidden)
     .map(({ key, routeId, title, at, runM, line, reward }) => ({ id: runId(user.id, key ?? `${routeId}:${at}`), brand: getRun(routeId)?.brand, routeId, title, at, runM, line, sponsor: reward?.sponsor }));
-  const [photo, first50, own, sent] = await Promise.all([user.hasPhoto ? getPhoto(kv, user.id) : null, isFirst50(kv, slug), listOwnRoutes(kv, user.id), entriesOf(kv, user.id)]);
+  const [photo, first50, own, sent, months] = await Promise.all([user.hasPhoto ? getPhoto(kv, user.id) : null, isFirst50(kv, slug), listOwnRoutes(kv, user.id), entriesOf(kv, user.id), winsOf(kv, slug)]);
   const live = sent.filter((e) => e.status === "yes");
   // Ralph, Dec 28: their routes live on their own page "approved by me or not"
   const routes = own
     .filter((r) => !r.hidden)
     .map((r) => ({ title: r.title, km: r.km, line: thin(r.points, CARD_POINTS), galleryId: live.find((e) => e.routeId === r.id)?.id }));
-  return withSocial(kv, { slug, name: user.name, city: user.city, photo, runs, routes, art: live.length, first50 }, live.map((e) => e.id));
+  return withSocial(kv, { slug, name: user.name, city: user.city, photo, runs, routes, art: live.length, first50, months }, live.map((e) => e.id));
 }
 /** the newest public pages that have at least one run on them */
 export async function communityProfiles(kv: Kv, max = 24): Promise<PublicProfile[]> {
@@ -402,5 +418,6 @@ export async function addRun(kv: Kv, user: User, routeId: string, run: RunPoint[
     hidden: before?.hidden,
   };
   await kv.hset(runsKey(user.id), field, JSON.stringify(saved));
+  if (!before && sent && shared) await note(kv, await getUser(kv, sent.userId), { kind: "ran", item: sent.id, what: sent.title, who: user.id });
   return { status: before ? "already" : "saved", check };
 }

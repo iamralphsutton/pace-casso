@@ -342,6 +342,18 @@ test.describe("smoke", () => {
     await expect(mine).toHaveCount(1);
   });
 
+  test("Community by city: pick one, and it is new routes until there are likes", async ({ page }) => {
+    await page.goto("/community");
+    await page.getByRole("link", { name: "My city" }).click();
+    await expect(page.getByText("Which city?")).toBeVisible();
+    await page.locator("main").getByRole("link", { name: "Chicago", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "New in Chicago" })).toBeVisible();
+    await expect(page.getByText("Nobody has run Chicago yet.")).toBeVisible();
+    await page.goto("/emails-off?u=x&k=y");
+    await page.getByRole("button", { name: "Turn them off" }).click();
+    await expect(page.getByText("That link didn't work.")).toBeVisible();
+  });
+
   test("the installed app opens the home page", async ({ page, request }) => {
     const app = await (await request.get("/manifest.webmanifest")).json();
     expect(app.short_name).toBe("Pace Casso");

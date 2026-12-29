@@ -24,6 +24,7 @@
     "@turf/turf": "^7.3.4",
     "@vercel/blob": "^2.8.0",
     "@vercel/functions": "^3.9.5",
+    "@vercel/schedules": "^0.1.0",
     "d3-contour": "^4.0.2",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.7.0",

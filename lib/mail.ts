@@ -16,7 +16,7 @@ const env = (k: string) => process.env[k]?.trim() || null;
 export const mailOn = () => Boolean(env("RESEND_API_KEY") && env("RESEND_FROM"));
 
 type Attachment = { filename: string; content: string; content_type?: string; content_id?: string };
-export type Mail = { to: string; subject: string; html: string; text?: string; from?: string; replyTo?: string[]; attachments?: Attachment[]; /** the same key within a day sends once */ once?: string };
+export type Mail = { to: string; subject: string; html: string; text?: string; from?: string; replyTo?: string[]; attachments?: Attachment[]; /** the same key within a day sends once */ once?: string; headers?: Record<string, string> };
 
 const call = (path: string, init: RequestInit = {}) =>
   fetch(`${API}${path}`, {
@@ -40,6 +40,7 @@ export async function sendMail(m: Mail): Promise<boolean> {
         ...(m.text ? { text: m.text } : {}),
         ...(m.replyTo?.length ? { reply_to: m.replyTo } : {}),
         ...(m.attachments?.length ? { attachments: m.attachments } : {}),
+        ...(m.headers ? { headers: m.headers } : {}),
       }),
     });
     if (!res.ok) console.error("mail refused", res.status);

@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { CITIES, CITY_IDS, cityNamed } from "../lib/cities";
 import { Avatar } from "./PcrCard";
 
-export type Details = { name: string; email: string; city: string; zip: string; /** undefined = leave it as it is */ photo?: string | null };
+export type Details = { name: string; email: string; city: string; zip: string; /** email them about likes, once a day at most */ notify: boolean; /** undefined = leave it as it is */ photo?: string | null };
 
 const SIZE = 256;
 
@@ -38,7 +38,7 @@ export default function ProfileForm({
   onSave,
   onCancel,
 }: {
-  start: { name: string; email: string; city: string; zip: string };
+  start: { name: string; email: string; city: string; zip: string; /** what they chose; left out when there is no email yet */ notify?: boolean };
   startPhoto: string | null;
   busy: boolean;
   button: string;
@@ -49,7 +49,7 @@ export default function ProfileForm({
   onSave: (d: Details) => void;
   onCancel?: () => void;
 }) {
-  const [d, setD] = useState<Details>(start);
+  const [d, setD] = useState<Details>({ ...start, notify: start.notify ?? true });
   /** "" none, one of ours, or "other" with a box to type it in */
   const [place, setPlace] = useState<string>(cityNamed(start.city) ?? (start.city ? "other" : ""));
   const [problem, setProblem] = useState<string | null>(null);
@@ -94,6 +94,12 @@ export default function ProfileForm({
           Email <span className="font-normal text-pace-muted">{mail ? "(optional, private, gets you back in if you lose your phone)" : "(optional, private, we don't send email yet)"}</span>
         </label>
         <input id="profile-email" type="email" maxLength={254} autoComplete="email" value={d.email} onChange={(e) => set({ email: e.target.value })} className={input} />
+        {mail && d.email.trim() ? (
+          <label className="mt-1 flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+            <input id="profile-notify" type="checkbox" checked={d.notify} onChange={(e) => set({ notify: e.target.checked })} className="h-5 w-5 shrink-0" />
+            Email me when someone likes my run or runs my route. Once a day at most.
+          </label>
+        ) : null}
       </div>
       <div>
         <label htmlFor="profile-city" className="block text-xs font-semibold">

@@ -2,9 +2,8 @@ import Link from "next/link";
 import MarketingNav from "../../components/MarketingNav";
 import SiteFooter from "../../components/SiteFooter";
 import GalleryBrowser, { type GalleryRun } from "../../components/GalleryBrowser";
-import { CLASSIC_RUNS } from "../../lib/allRuns";
 import type { CuratedRun } from "../../lib/curatedManhattanRuns";
-import { DRAW_GALLERY_RUNS } from "../../lib/drawGallery";
+import { galleryRuns } from "../../lib/galleryPicks";
 import { kv } from "../../lib/kv";
 import { runnersGallery } from "../../lib/profiles";
 import { GALLERY, likesOf } from "../../lib/social";
@@ -12,9 +11,6 @@ import { getViewer } from "../../lib/viewer";
 
 /** always read fresh: a route Ralph approves or takes out shows or goes at once */
 export const dynamic = "force-dynamic";
-
-/** the classics, from before we kept dates */
-const OLDEST = Date.parse("2026-08-10");
 
 export default async function GalleryPage() {
   const store = kv();
@@ -33,10 +29,8 @@ export default async function GalleryPage() {
         })
       : null,
   ]);
-  const runs: GalleryRun[] = [...DRAW_GALLERY_RUNS.filter((run) => !run.brand), ...runners, ...CLASSIC_RUNS].filter((run) => !run.retired).map((run) => ({
+  const runs: GalleryRun[] = galleryRuns(runners, likes).map((run) => ({
     ...run,
-    added: run.added ?? OLDEST,
-    likes: likes?.get(run.id)?.length ?? 0,
     liked: viewer?.liked.has(`${GALLERY}:${run.id}`) ?? false,
     own: Boolean(viewer?.slug && run.by?.slug === viewer.slug),
   }));

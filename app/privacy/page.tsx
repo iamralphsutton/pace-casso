@@ -32,7 +32,7 @@ export default function PrivacyPage() {
           </Fold>
           {mailOn() ? (
             <Fold title="Email">
-              <p>Ask us to email you when a drawing is ready and we send that one message, then remove your address from the drawing. Your profile address is only for sending you a link back in when you ask. No ads. Our email, both ways, goes through a company called Resend, which keeps its own record for a while.</p>
+              <p>Ask us to email you when a drawing is ready and we send that one message, then remove your address from the drawing. Your profile address is for a link back in when you ask and, only if you switch it on, a note when someone likes your run or runs your route. Once a day at most, and every one has a link to turn them off. No ads. Our email, both ways, goes through a company called Resend, which keeps its own record for a while.</p>
             </Fold>
           ) : null}
           <Fold title="Sponsor requests">
@@ -45,7 +45,7 @@ export default function PrivacyPage() {
             <p>Send a route you made and it gets its own page, without your name, for about a year. Anyone with the link can see it, and where it starts. Want it gone sooner? Email us the link.</p>
           </Fold>
           <Fold title="Likes and follows">
-            <p>Everyone sees how many likes and followers there are. Only the runner sees your name when you like their run. Nobody sees who you follow. It all goes when you delete your profile.</p>
+            <p>Everyone sees how many likes and followers there are. Only the runner sees your name when you like their run or their route, on their profile or in an email. Run a route someone made and they hear about it too, with your name only if that run is on your public page. The most liked run of the month is shown on Community. Nobody sees who you follow. It all goes when you delete your profile.</p>
           </Fold>
           <Fold title="Deleting your profile">
             <p>Hit Delete my profile and your profile, runs, routes and codes are gone. Only the scrambled fingerprints stay, so a run can&apos;t be used twice. Pictures you uploaded to draw are separate: email us and we&apos;ll remove them.</p>

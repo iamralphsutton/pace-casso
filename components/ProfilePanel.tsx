@@ -13,6 +13,7 @@ import { routeFile } from "../lib/routeFile";
 import { APPROVE_KEY } from "./ApproveLink";
 import ApprovePanel from "./ApprovePanel";
 import { MyBadges } from "./Badges";
+import { FIRST_MONTH } from "../lib/monthName";
 import RouteMap from "./RouteMap";
 import PcrCard, { Avatar } from "./PcrCard";
 import SendRoute from "./SendRoute";
@@ -22,7 +23,9 @@ import ProfileForm, { type Details } from "./ProfileForm";
 
 type Me = {
   mail?: boolean;
-  user: { name: string; email?: string; city?: string; zip?: string; photo: string | null; slug?: string; shown: boolean; first50?: boolean; /** this is Ralph: he approves routes here */ owner?: boolean; passkeys: number; likes?: number; followers?: number; follows?: number } | null;
+  /** the PCR of the month being run for */
+  month?: string;
+  user: { name: string; email?: string; city?: string; zip?: string; photo: string | null; slug?: string; shown: boolean; first50?: boolean; /** this is Ralph: he approves routes here */ owner?: boolean; passkeys: number; likes?: number; followers?: number; follows?: number; notify?: boolean; /** the months they had the PCR of the month */ months?: string[] } | null;
   runs: (SavedRun & { brand?: string; likes?: number; likedBy?: string[] })[];
   /** where each own route stands with the Gallery */
   sent?: Record<string, "waiting" | "yes" | "no">;
@@ -435,7 +438,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
       {editing ? (
         <Box title="Edit my profile">
           <ProfileForm
-            start={{ name: user.name, email: user.email ?? "", city: user.city ?? "", zip: user.zip ?? "" }}
+            start={{ name: user.name, email: user.email ?? "", city: user.city ?? "", zip: user.zip ?? "", notify: user.email ? Boolean(user.notify) : undefined }}
             startPhoto={user.photo}
             mail={Boolean(me.mail)}
             busy={busy}
@@ -464,6 +467,26 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
           {user.follows ? `See what the ${user.follows === 1 ? "runner" : `${user.follows} runners`} you follow ran` : "Find runners to follow"}
         </Link>
       </p>
+      {me.mail && !user.notify && !editing ? (
+        <p className="mt-2 text-sm">
+          <button
+            type="button"
+            disabled={busy}
+            className="font-semibold text-pace-blue underline underline-offset-2"
+            onClick={() => {
+              if (user.email)
+                return void act(async () => {
+                  await ask({ do: "notify", on: true });
+                  return "Done. We'll email you when someone likes your run or runs your route, once a day at most.";
+                });
+              setEditing(true);
+              window.setTimeout(() => document.getElementById("profile-email")?.focus(), 50);
+            }}
+          >
+            Email me when someone likes my run
+          </button>
+        </p>
+      ) : null}
       {status}
       {openBox}
 
@@ -509,7 +532,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
       ) : null}
 
       <Box title="My badges">
-        <MyBadges runs={runs} art={Object.values(sent).filter((s) => s === "yes").length} likes={user.likes} first50={user.first50} />
+        <MyBadges runs={runs} art={Object.values(sent).filter((s) => s === "yes").length} likes={user.likes} first50={user.first50} months={user.months} month={me.month ?? FIRST_MONTH} />
       </Box>
 
       <Box title="My PCRs">

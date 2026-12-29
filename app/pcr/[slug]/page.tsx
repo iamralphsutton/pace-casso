@@ -61,7 +61,7 @@ export default async function PcrGalleryPage({ params }: Props) {
               </div>
             </div>
           </div>
-          <BadgeRow runs={p.runs} art={p.art} likes={p.likes} first50={p.first50} />
+          <BadgeRow runs={p.runs} art={p.art} likes={p.likes} first50={p.first50} months={p.months} />
           <p className="mt-4 text-xs text-pace-muted">PCR = a PaceCasso route they actually ran.</p>
           {p.runs.length ? (
             <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">

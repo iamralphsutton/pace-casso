@@ -1,3 +1,7 @@
+import { withNotify } from "../../../lib/noticeMail";
+import { dropNotices } from "../../../lib/notices";
+import { openMonth } from "../../../lib/monthName";
+import { winsOf } from "../../../lib/pcrMonth";
 import { cleanDrawn } from "../../../lib/keepRoute";
 import { kv, type Kv } from "../../../lib/kv";
 import { mailOn, mailPage, sendMail } from "../../../lib/mail";
@@ -99,10 +103,10 @@ export async function GET(req: Request) {
       noteEmail(store, user.id, user.email, user.email),
     ]);
     const { name, email, city, zip, slug, shown } = user;
-    const [sent, liked, followers, follows] = await Promise.all([galleryStatus(store, user.id, routes), likesFor(store, user, runs), slug ? followerCount(store, slug) : 0, followsOf(store, user.id)]);
+    const [sent, liked, followers, follows, months] = await Promise.all([galleryStatus(store, user.id, routes), likesFor(store, user, runs), slug ? followerCount(store, slug) : 0, followsOf(store, user.id), slug ? winsOf(store, slug) : []]);
     // to pick from when adding a run
     const runners = gallery.map((r) => ({ id: r.id, title: `${r.title} by ${r.by?.name}`, km: r.distanceKm }));
-    return json({ mail: mailOn(), user: { name, email, city, zip, photo, slug, shown: Boolean(shown), first50, owner, passkeys: user.passkeys.length, likes: liked.likes, followers, follows: follows.size }, runs: liked.runs, routes, sent, runners, friends }, 200, sessionCookie(token));
+    return json({ mail: mailOn(), month: openMonth(Date.now()), user: { name, email, city, zip, photo, slug, shown: Boolean(shown), first50, owner, passkeys: user.passkeys.length, likes: liked.likes, followers, follows: follows.size, notify: Boolean(user.notify), months }, runs: liked.runs, routes, sent, runners, friends }, 200, sessionCookie(token));
   } catch (e) {
     console.error("profile read failed", e);
     return no(OOPS, 500);
@@ -133,7 +137,7 @@ export async function POST(req: Request) {
         const d = details(body);
         if ("error" in d) return no(d.error, 400);
         if (await tooMany(store, req, "profile:create", 20)) return no("That is a lot of new profiles. Please wait an hour.", 429);
-        const made = { ...(await createUser(store, d.name)), ...d };
+        const made = withNotify({ ...(await createUser(store, d.name)), ...d }, body.notify === true);
         await saveUser(store, made);
         await noteEmail(store, made.id, undefined, made.email);
         return await enter(made);
@@ -179,10 +183,17 @@ export async function POST(req: Request) {
         const photo = body.photo == null ? null : cleanPhoto(body.photo);
         if (body.photo != null && !photo) return no("We could not use that picture. Try another one.", 400);
         if (body.photo !== undefined) await setPhoto(store, user.id, photo);
-        await saveUser(store, { ...user, email: undefined, city: undefined, zip: undefined, ...d, hasPhoto: body.photo === undefined ? user.hasPhoto : Boolean(photo) });
+        const next = withNotify({ ...user, email: undefined, city: undefined, zip: undefined, ...d, hasPhoto: body.photo === undefined ? user.hasPhoto : Boolean(photo) }, body.notify === undefined ? Boolean(user.notify) : body.notify === true);
+        await saveUser(store, next);
+        if (!next.notify) await dropNotices(store, user.id);
         await noteEmail(store, user.id, user.email, d.email);
         return json({ ok: true });
       }
+      case "notify":
+        if (body.on === true && !user.email) return no("Add your email first.", 400);
+        await saveUser(store, withNotify(user, body.on === true));
+        if (body.on !== true) await dropNotices(store, user.id);
+        return json({ ok: true });
       case "show":
         await setShown(store, user, body.shown === true);
         return json({ ok: true });

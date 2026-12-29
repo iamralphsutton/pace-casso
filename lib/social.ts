@@ -24,6 +24,8 @@ export const runId = (owner: string, key: string) => crypto.createHash("sha256")
 
 export async function setLike(kv: Kv, userId: string, owner: string, item: string, on: boolean): Promise<void> {
   if (on) {
+    // liked already: it keeps its day
+    if ((await kv.hall(likedKey(userId)))[`${owner}:${item}`]) return;
     await kv.hset(likesKey(owner), `${item}:${userId}`, String(Date.now()));
     await kv.hset(likedKey(userId), `${owner}:${item}`, "1");
   } else {
@@ -40,6 +42,8 @@ export async function likesOf(kv: Kv, owner: string): Promise<Map<string, string
   }
   return out;
 }
+/** each like with when it was given, for the PCR of the month */
+export const likesWithTimes = async (kv: Kv, owner: string) => Object.entries(await kv.hall(likesKey(owner))).map(([field, at]) => ({ item: field.split(":")[0], at: Number(at) }));
 /** "owner:item" for everything this person likes */
 export const likedBy = async (kv: Kv, userId: string) => new Set(Object.keys(await kv.hall(likedKey(userId))));
 

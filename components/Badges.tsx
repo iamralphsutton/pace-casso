@@ -1,4 +1,5 @@
 import { BADGES, earnedBadges, nextBadges, type Badge } from "../lib/badges";
+import { LIKES_TO_WIN, monthName } from "../lib/monthName";
 
 /** the paint colours of the logo's palette; higher badges go further round it */
 const COLOR: Record<string, string> = {
@@ -62,6 +63,12 @@ export function First50Seal({ className = "h-12" }: { className?: string }) {
   return <Seal top="1ST" big="50" color="#ffb800" ink="#0d0d0d" label="One of the first 50 runners" className={className} />;
 }
 
+/** PCR of the month: "JAN 2027"; grey while nobody has it */
+export function MonthSeal({ month, off, className = "h-12" }: { month: string; off?: boolean; className?: string }) {
+  const [name, year] = monthName(month).split(" ");
+  return <Seal big={name.slice(0, 3).toUpperCase()} under={year} color="#c8102e" off={off} label={`PCR of the month, ${name} ${year}`} className={className} />;
+}
+
 export function BadgeSeal({ badge, off, className = "h-12" }: { badge: Badge; off?: boolean; className?: string }) {
   const { kind, at, name, how, big, under } = badge;
   return (
@@ -79,11 +86,14 @@ export function BadgeSeal({ badge, off, className = "h-12" }: { badge: Badge; of
 type Ran = Parameters<typeof earnedBadges>[0];
 
 /** the badges on a public page: only what they have */
-export function BadgeRow({ runs, art, likes, first50 }: { runs: Ran; art?: number; likes?: number; first50?: boolean }) {
+export function BadgeRow({ runs, art, likes, first50, months = [] }: { runs: Ran; art?: number; likes?: number; first50?: boolean; months?: string[] }) {
   const got = earnedBadges(runs, art, likes);
-  if (!got.length && !first50) return null;
+  if (!got.length && !first50 && !months.length) return null;
   return (
     <ul aria-label="Badges" className="mt-5 flex flex-wrap gap-x-4 gap-y-3">
+      {months.map((m) => (
+        <Item key={m} name="PCR of the month" seal={<MonthSeal month={m} className="h-20" />} />
+      ))}
       {first50 ? <Item name="1st 50" seal={<First50Seal className="h-20" />} /> : null}
       {got.map((b) => (
         <Item key={b.name} name={b.name} seal={<BadgeSeal badge={b} className="h-20" />} />
@@ -101,7 +111,7 @@ function Item({ name, seal, off }: { name: string; seal: React.ReactNode; off?: 
 }
 
 /** all of them on your own profile, the ones to go for in grey */
-export function MyBadges({ runs, art, likes, first50 }: { runs: Ran; art?: number; likes?: number; first50?: boolean }) {
+export function MyBadges({ runs, art, likes, first50, months = [], month }: { runs: Ran; art?: number; likes?: number; first50?: boolean; months?: string[]; /** the one being run for now */ month: string }) {
   const got = new Set(earnedBadges(runs, art, likes).map((b) => b.name));
   const next = nextBadges(runs, art);
   return (
@@ -119,7 +129,7 @@ export function MyBadges({ runs, art, likes, first50 }: { runs: Ran; art?: numbe
           )
           .join(" ") || "You have them all. Wow."}
       </p>
-      <BadgeRow runs={runs} art={art} likes={likes} first50={first50} />
+      <BadgeRow runs={runs} art={art} likes={likes} first50={first50} months={months} />
       {/* the ones to go for, out of the way until asked for */}
       <details className="mt-3">
         <summary className="pace-tap cursor-pointer text-sm font-semibold text-pace-blue">See all badges</summary>
@@ -140,6 +150,13 @@ export function MyBadges({ runs, art, likes, first50 }: { runs: Ran; art?: numbe
             </span>
           </li>
         ))}
+        <li className="flex items-center gap-3">
+          <MonthSeal month={months[0] ?? month} off={!months.length} className="h-16" />
+          <span className="text-sm">
+            <strong className="block">PCR of the month</strong>
+            <span className="text-xs text-pace-muted">{months.length ? "Got it!" : `Go public and get the most likes on a run in one month, ${LIKES_TO_WIN} at least.`}</span>
+          </span>
+        </li>
       </ul>
       </details>
     </>
