@@ -60,16 +60,16 @@ export default function MarketingNav({ cta }: { cta?: { href: string; label: str
             Community
           </Link>
           <Link
-            href="/how"
-            className="pace-nav-link font-bebas text-[0.92rem] tracking-[0.08em] text-pace-ink transition hover:text-pace-yellow sm:text-[1.05rem] sm:tracking-[0.12em]"
-          >
-            How It Works
-          </Link>
-          <Link
             href="/gallery"
             className="pace-nav-link font-bebas text-[0.92rem] tracking-[0.08em] text-pace-ink transition hover:text-pace-yellow sm:text-[1.05rem] sm:tracking-[0.12em]"
           >
             Gallery
+          </Link>
+          <Link
+            href="/how"
+            className="pace-nav-link font-bebas text-[0.92rem] tracking-[0.08em] text-pace-ink transition hover:text-pace-yellow sm:text-[1.05rem] sm:tracking-[0.12em]"
+          >
+            How It Works
           </Link>
           <Link
             href="/help"

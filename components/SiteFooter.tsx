@@ -4,9 +4,9 @@ import { SOCIAL_LINKS } from "../lib/siteConfig";
 
 const PAGES = [
   ["/gallery", "Gallery"],
-  ["/how", "How it works"],
   ["/community", "Community"],
   ["/sponsors", "Sponsors"],
+  ["/how", "How it works"],
   ["/help", "Help"],
   ["/privacy", "Privacy"],
   ["/privacy#disclaimer", "Disclaimer"],

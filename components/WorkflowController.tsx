@@ -483,8 +483,8 @@ export default function WorkflowController() {
               ["/landing.html", "Home"],
               ["/rewards", "Rewards"],
               ["/community", "Community"],
-              ["/how", "How It Works"],
               ["/gallery", "Gallery"],
+              ["/how", "How It Works"],
               ["/help", "Help"],
             ].map(([href, label]) => (
               <Link
