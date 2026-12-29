@@ -34,6 +34,7 @@ export default function ProfileForm({
   busy,
   button,
   mail,
+  nameOnly = false,
   onSave,
   onCancel,
 }: {
@@ -43,6 +44,8 @@ export default function ProfileForm({
   button: string;
   /** can the site send email? */
   mail: boolean;
+  /** they came to save a route or like a run: the rest can wait, folded up */
+  nameOnly?: boolean;
   onSave: (d: Details) => void;
   onCancel?: () => void;
 }) {
@@ -53,14 +56,7 @@ export default function ProfileForm({
   const photo = d.photo === undefined ? startPhoto : d.photo;
   const set = (part: Partial<Details>) => setD((was) => ({ ...was, ...part }));
 
-  return (
-    <form
-      className="mt-3 space-y-4"
-      onSubmit={(e: FormEvent) => {
-        e.preventDefault();
-        onSave(d);
-      }}
-    >
+  const picture = (
       <div className="flex items-center gap-4">
         <Avatar photo={photo} name={d.name || "?"} className="h-20 w-20 text-3xl" />
         <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -90,13 +86,9 @@ export default function ProfileForm({
           ) : null}
         </div>
       </div>
-      {problem ? <p className="text-sm text-red-700">{problem}</p> : null}
-      <div>
-        <label htmlFor="profile-name" className="block text-xs font-semibold">
-          Full name
-        </label>
-        <input id="profile-name" required maxLength={40} autoComplete="name" value={d.name} onChange={(e) => set({ name: e.target.value })} className={input} />
-      </div>
+  );
+  const more = (
+    <>
       <div>
         <label htmlFor="profile-email" className="block text-xs font-semibold">
           Email <span className="font-normal text-pace-muted">{mail ? "(optional, private, gets you back in if you lose your phone)" : "(optional, private, we don't send email yet)"}</span>
@@ -145,6 +137,36 @@ export default function ProfileForm({
           className={input}
         />
       </div>
+    </>
+  );
+
+  return (
+    <form
+      className="mt-3 space-y-4"
+      onSubmit={(e: FormEvent) => {
+        e.preventDefault();
+        onSave(d);
+      }}
+    >
+      {nameOnly ? null : picture}
+      {problem ? <p className="text-sm text-red-700">{problem}</p> : null}
+      <div>
+        <label htmlFor="profile-name" className="block text-xs font-semibold">
+          Full name
+        </label>
+        <input id="profile-name" required maxLength={40} autoComplete="name" value={d.name} onChange={(e) => set({ name: e.target.value })} className={input} />
+      </div>
+      {nameOnly ? (
+        <details>
+          <summary className="pace-tap cursor-pointer py-1 text-sm font-semibold text-pace-blue">Add a picture, email, city or zip code</summary>
+          <div className="mt-3 space-y-4">
+            {picture}
+            {more}
+          </div>
+        </details>
+      ) : (
+        more
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={busy} className="pace-btn-primary px-6 py-3 text-sm disabled:opacity-60">
           {button}

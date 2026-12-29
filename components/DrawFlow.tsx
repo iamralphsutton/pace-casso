@@ -13,6 +13,7 @@ import { drawShareImage } from "../lib/shareImage";
 import { fileSlug, routeFile } from "../lib/routeFile";
 import { useEditedRoutes } from "../lib/editedRoutes";
 import SendRoute from "./SendRoute";
+import ShareRun from "./ShareRun";
 import LineArtEditor, { type LineArtEditorHandle } from "./LineArtEditor";
 import WaitBar from "./WaitBar";
 
@@ -647,9 +648,10 @@ export default function DrawFlow({ mail, cities }: { mail: boolean; /** where we
                         >
                           Share picture
                         </button>
-                        <Link href={`/profile#save=${jobId}-${index}`} className="pace-btn-ghost pace-btn-ghost--sm text-center max-sm:col-span-2">
+                        <Link href={`/profile#save=${jobId}-${index}`} className="pace-btn-ghost pace-btn-ghost--sm text-center">
                           Save for later
                         </Link>
+                        <ShareRun km={r.km} points={r.points} />
                         <button
                           type="button"
                           aria-expanded={sending === index}
@@ -665,7 +667,8 @@ export default function DrawFlow({ mail, cities }: { mail: boolean; /** where we
                     </div>
                     {sending === index ? (
                       <SendRoute
-                        file={(kind) => routeFile(r.points, title, r.km, kind, profile.paceSecPerKm, `PaceCasso ${title.toLowerCase()}`)}
+                        line={r.points}
+                        file={(kind, streets) => routeFile(r.points, title, r.km, kind, profile.paceSecPerKm, `PaceCasso ${title.toLowerCase()}`, streets)}
                         link={`/draw?job=${jobId}`}
                         changed={Boolean(change)}
                       />

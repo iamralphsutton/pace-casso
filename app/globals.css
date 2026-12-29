@@ -163,6 +163,12 @@ body {
   padding: 0.875rem clamp(1rem, 4vw, 2.5rem) 0.375rem;
 }
 
+@media (max-width: 639px) {
+  .pace-app-nav {
+    padding-block: 0.375rem 0.125rem;
+  }
+}
+
 /* /create variant — same structure as the marketing nav so the header
    doesn't visually jump between pages, but tighter padding + smaller logo
    so the map step has more vertical real estate. */

@@ -215,7 +215,7 @@ test.describe("smoke", () => {
     await page.mouse.up();
     await page.getByRole("button", { name: /^Done/ }).click({ timeout: 20_000 });
     await page.getByRole("button", { name: "Save for later" }).click({ timeout: 20_000 });
-    await expect(page.getByText("Make a profile or sign in to save your route.")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText("Make a profile or sign in to save your route. A name is all it takes.")).toBeVisible({ timeout: 20_000 });
     await page.locator("#profile-name").fill("Saver");
     await page.getByRole("button", { name: "Make my profile" }).click();
     await page.getByLabel("What's it called?").fill("Sunday squiggle");
@@ -231,7 +231,7 @@ test.describe("smoke", () => {
     await page.route("**/api/draw-job**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(done) }));
     await page.goto(`/draw?job=${"a".repeat(32)}`);
     await page.getByRole("link", { name: "Save for later" }).last().click();
-    await expect(page.getByText("Make a profile or sign in to save your route.")).toBeInViewport({ timeout: 20_000 });
+    await expect(page.getByText("Make a profile or sign in to save your route. A name is all it takes.")).toBeInViewport({ timeout: 20_000 });
   });
 
   test("the eraser shows what it erases, and grows with the size", async ({ page }) => {
@@ -277,6 +277,29 @@ test.describe("smoke", () => {
     await page.keyboard.press("Escape");
     await expect(editor).toBeHidden();
     await expect(page).toHaveURL(/job=b+$/);
+  });
+
+  test("a route can be sent to a friend", async ({ page, request }) => {
+    // a Gallery route has a page of its own already
+    await page.goto("/gallery");
+    await page.getByTitle("Preview T-Shirt on the map").click();
+    await page.getByRole("button", { name: "Send to a friend" }).click();
+    await expect(page.getByText(/Link copied|\/run\/draw-short-tshirt/)).toBeVisible();
+    await page.goto("/run/draw-short-tshirt");
+    await expect(page.getByRole("heading", { name: "Run it with me?" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "T-Shirt" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Get the file" })).toBeEnabled({ timeout: 10_000 });
+    // someone's own route gets one when it is shared
+    const points = [[40.72, -73.99], [40.725, -73.99], [40.725, -73.985], [40.72, -73.99]];
+    const made = await request.post("/api/share", { data: { points }, headers: { Origin: "http://localhost:3000" } });
+    const { id } = (await made.json()) as { id: string };
+    await page.goto(`/run/${id}`);
+    await expect(page.getByText(/^1\.\d mi \(/)).toBeVisible();
+    const picture = await page.locator('meta[property="og:image"]').first().getAttribute("content");
+    const got = await request.get(new URL(picture!).pathname + new URL(picture!).search);
+    expect(got.headers()["content-type"]).toBe("image/jpeg");
+    expect((await got.body()).length).toBeLessThan(300_000);
+    expect((await request.get("/run/r-0000000000000000")).status()).toBe(404);
   });
 
   test("a wrong address still has the menu", async ({ page }) => {

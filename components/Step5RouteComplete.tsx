@@ -3,19 +3,13 @@
 import dynamic from "next/dynamic";
 import SendRoute from "./SendRoute";
 import { keepDrawn, SAVE_DRAWN } from "../lib/keepRoute";
-import { namedTurns } from "../lib/namedTurns";
-import { tcxCourse } from "../lib/turnCues";
+import ShareRun from "./ShareRun";
+import { routeFile } from "../lib/routeFile";
+import { cueText, turnCues } from "../lib/turnCues";
+import { useStreetNames } from "../lib/useStreetNames";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { AnchorLocation, RouteLineString } from "./WorkflowController";
-import {
-  fetchWalkingTurnCues,
-  shouldAppendStreetLabel,
-  type WalkingCue,
-  waypointsForDirectionsQuery,
-} from "./mapboxWalkingCues";
 import MapChunkFallback from "./MapChunkFallback";
-import { getShareTwitterHandle } from "../lib/siteConfig";
-import { getSiteUrl } from "../lib/siteUrl";
 import { saveFinalizedRoute } from "../lib/finalizedRouteMemory";
 import {
   estimateSeconds,
@@ -27,9 +21,6 @@ import {
   cuesToPlainText as exportCuesToPlainText,
   routeToGeoJSONFeature as exportRouteToGeoJSONFeature,
   routeToGeoJSONFeatureCollection as exportRouteToGeoJSONFeatureCollection,
-  routeToGpx as exportRouteToGpx,
-  safeExportWalkingCues,
-  safeRouteBlockWaypoints,
   safeRouteCoords,
   safeRouteDistanceMeters,
 } from "../lib/routeExport";
@@ -76,13 +67,7 @@ export default function Step5RouteComplete({
 }: Props) {
   const showArtControls = routeSource === "image";
   const [showArtOnMap, setShowArtOnMap] = useState(showArtControls);
-  const [turnCues, setTurnCues] = useState<WalkingCue[]>([]);
-  const [cuesLoading, setCuesLoading] = useState(false);
-  const [cuesError, setCuesError] = useState<string | null>(null);
   const [runnerProfile, setRunnerProfile] = useRunnerProfile();
-  /** Bumped to force the cues useEffect to re-run. Used by the Retry button. */
-  const [cuesRetryNonce, setCuesRetryNonce] = useState(0);
-  const [shareHint, setShareHint] = useState<string | null>(null);
   // Download buttons gave zero feedback (UX audit, Aug 29): confirm the
   // filename so the user knows the file went to their downloads folder.
   const [exportHint, setExportHint] = useState<string | null>(null);
@@ -90,14 +75,6 @@ export default function Step5RouteComplete({
     setExportHint(`Saved ${filename}.`);
     window.setTimeout(() => setExportHint(null), 6000);
   }, []);
-  const [canNativeShare, setCanNativeShare] = useState(false);
-
-  useEffect(() => {
-    setCanNativeShare(
-      typeof navigator !== "undefined" && typeof navigator.share === "function",
-    );
-  }, []);
-
   // Remember this finalized placement so future auto-find runs can lean
   // toward similar layouts. Stored per-browser in localStorage only.
   useEffect(() => {
@@ -117,13 +94,11 @@ export default function Step5RouteComplete({
     () => safeRouteCoords(route),
     [route],
   );
-  const routeBlockWaypoints = useMemo(
-    () => safeRouteBlockWaypoints(route),
-    [route],
-  );
+  /** null while they are on their way; the turns are told without them until then */
+  const streets = useStreetNames(routeLine);
   const safeTurnCues = useMemo(
-    () => namedTurns(routeLine, safeExportWalkingCues(turnCues)),
-    [routeLine, turnCues],
+    () => turnCues(routeLine).map((c, i) => ({ lat: c.lat, lng: c.lng, instruction: cueText(c, streets?.[i]), street: null })),
+    [routeLine, streets],
   );
 
   const originalArt = useMemo(
@@ -165,43 +140,6 @@ export default function Step5RouteComplete({
 
   const hasArt = originalArt.length >= 2;
 
-  useEffect(() => {
-    const coords = routeLine;
-    const queryWps = waypointsForDirectionsQuery(routeBlockWaypoints, coords);
-    if (queryWps.length < 2) {
-      setTurnCues([]);
-      setCuesError(null);
-      setCuesLoading(false);
-      return;
-    }
-
-    let cancelled = false;
-    setCuesLoading(true);
-    setCuesError(null);
-
-    fetchWalkingTurnCues(queryWps, { referenceLine: coords })
-      .then((c) => {
-        if (!cancelled) setTurnCues(c);
-      })
-      .catch((e) => {
-        if (!cancelled) {
-          setTurnCues([]);
-          setCuesError(
-            e instanceof Error ? e.message : "Could not load turn cues",
-          );
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setCuesLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [routeBlockWaypoints, routeLine, cuesRetryNonce]);
-
-  const retryCues = useCallback(() => setCuesRetryNonce((n) => n + 1), []);
-
   const downloadGeoJSON = useCallback(() => {
     const fc =
       safeTurnCues.length > 0
@@ -218,21 +156,12 @@ export default function Step5RouteComplete({
     noteExport("pacecasso-route.geojson");
   }, [route, safeTurnCues, exportMetadata, noteExport]);
 
-  /** the route as a file: a Garmin course, or a GPX with the street names in its turns */
-  const routeAs = useCallback(
-    (kind: "gpx" | "tcx") =>
-      kind === "tcx"
-        ? new File([tcxCourse(routeLine, "PaceCasso", runnerProfile.paceSecPerKm)], "pacecasso-route.tcx", { type: "application/vnd.garmin.tcx+xml" })
-        : new File([exportRouteToGpx(route, safeTurnCues, shouldAppendStreetLabel, exportMetadata)], "pacecasso-route.gpx", { type: "application/gpx+xml" }),
-    [route, routeLine, safeTurnCues, exportMetadata, runnerProfile.paceSecPerKm],
-  );
-
   const downloadCueSheet = useCallback(() => {
     if (!safeTurnCues.length) return;
     triggerDownload(
       "pacecasso-turn-cues.txt",
       "text/plain;charset=utf-8",
-      exportCuesToPlainText(safeTurnCues, shouldAppendStreetLabel),
+      exportCuesToPlainText(safeTurnCues),
     );
     noteExport("pacecasso-turn-cues.txt");
   }, [safeTurnCues, noteExport]);
@@ -296,7 +225,6 @@ export default function Step5RouteComplete({
       ? estimateSeconds(distanceKmNumeric, runnerProfile.paceSecPerKm)
       : 0;
   const etaDisplay = etaSeconds > 0 ? formatDuration(etaSeconds) : "—";
-  const waypointCount = routeBlockWaypoints.length;
   const pathVertices = routeLine.length;
   const cleanLineScore = useMemo(() => routeQualityScore(routeLine), [routeLine]);
   const cleanLineTone =
@@ -338,42 +266,6 @@ export default function Step5RouteComplete({
           ? "It drifted a bit. Worth a tweak."
           : "";
 
-  const shareBlurb = useMemo(() => {
-    const base = getSiteUrl();
-    const statBit =
-      distanceKmNumeric != null && etaSeconds > 0
-        ? `${distanceDisplay} / ${etaDisplay}`
-        : distanceKmNumeric != null
-          ? distanceDisplay
-          : "a route";
-    const handle = getShareTwitterHandle();
-    return `I drew a ${statBit} run on real streets with PaceCasso. Try it: ${base}/create\n\n@${handle}`;
-  }, [distanceKmNumeric, distanceDisplay, etaSeconds, etaDisplay]);
-
-  const copyShareBlurb = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(shareBlurb);
-      setShareHint("Copied!");
-      window.setTimeout(() => setShareHint(null), 2200);
-    } catch {
-      setShareHint("Couldn’t copy — select and copy manually.");
-      window.setTimeout(() => setShareHint(null), 3500);
-    }
-  }, [shareBlurb]);
-
-  const nativeShare = useCallback(async () => {
-    if (!navigator.share) return;
-    try {
-      await navigator.share({
-        title: "PaceCasso",
-        text: shareBlurb,
-        url: `${getSiteUrl()}/create`,
-      });
-    } catch {
-      /* user dismissed or cancelled */
-    }
-  }, [shareBlurb]);
-
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-14rem)] w-full max-w-6xl flex-col">
       <div className="border-b border-pace-yellow bg-pace-white px-[clamp(1rem,4vw,2rem)] py-2.5 sm:py-3">
@@ -385,7 +277,7 @@ export default function Step5RouteComplete({
             Your route is ready!
           </h2>
           <p className="font-dm mt-1 max-w-2xl text-xs leading-snug text-pace-muted sm:text-[13px]">
-            Get it on your watch, share it, or keep tweaking.
+            Get it on your watch, send it to a friend, or keep tweaking.
           </p>
         </div>
       </div>
@@ -501,39 +393,16 @@ export default function Step5RouteComplete({
                 <span className="font-bebas text-[11px] tracking-[0.12em] text-pace-muted">
                   Turn-by-turn
                 </span>
-                {cuesLoading ? (
-                  <span
-                    className="text-[11px] font-medium text-pace-blue"
-                    role="status"
-                    aria-live="polite"
-                  >
+                {!streets ? (
+                  <span className="text-[11px] font-medium text-pace-blue" role="status" aria-live="polite">
                     Getting the street names…
                   </span>
-                ) : cuesError ? (
-                  <button
-                    type="button"
-                    onClick={retryCues}
-                    className="min-h-[28px] rounded border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700 transition hover:border-red-400 hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
-                    title={cuesError}
-                    aria-label={`Street names did not load: ${cuesError}. Try again.`}
-                  >
-                    ↻ Try again
-                  </button>
                 ) : safeTurnCues.length > 0 ? (
                   <span className="text-[11px] font-medium tabular-nums text-pace-muted">
                     {safeTurnCues.length} steps
                   </span>
                 ) : null}
               </div>
-              {cuesError ? (
-                <p
-                  className="text-[11px] leading-snug text-red-600"
-                  role="alert"
-                  aria-live="assertive"
-                >
-                  Couldn&apos;t get the street names. Your turns are all here.
-                </p>
-              ) : null}
               {safeTurnCues.length > 0 ? (
                 <details>
                 <summary className="pace-tap cursor-pointer py-1 text-xs font-semibold text-pace-blue">Show every turn</summary>
@@ -543,37 +412,39 @@ export default function Step5RouteComplete({
                       <span className="font-medium text-pace-ink">
                         {c.instruction}
                       </span>
-                      {c.street &&
-                      shouldAppendStreetLabel(c.instruction, c.street) ? (
-                        <span className="text-pace-muted"> — {c.street}</span>
-                      ) : null}
                     </li>
                   ))}
                 </ol>
                 </details>
-              ) : !cuesLoading && !cuesError && pathVertices >= 2 ? (
+              ) : pathVertices >= 2 ? (
                 <p className="text-[11px] text-pace-muted">
                   No turns on this one.
                 </p>
               ) : null}
 
               {pathVertices >= 2 ? (
+                <div className="order-first grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => {
                     if (keepDrawn(routeLine)) window.location.assign(SAVE_DRAWN);
                     else setExportHint("Your browser blocks saving. Get the file below instead.");
                   }}
-                  className="pace-btn-ghost order-first w-full"
+                  className="pace-btn-ghost pace-btn-ghost--sm"
                 >
                   Save for later
                 </button>
+                <ShareRun km={distanceKmNumeric ?? 0} points={routeLine} />
+                </div>
               ) : null}
               <div className="order-first flex flex-col gap-2">
                 {pathVertices >= 2 ? (
                   <div className="overflow-hidden rounded-lg border border-pace-line">
                     <p className="px-4 pb-1 pt-3 text-sm font-semibold">Send to my watch or app</p>
-                    <SendRoute file={routeAs} />
+                    <SendRoute
+                      line={routeLine}
+                      file={(kind, names) => routeFile(routeLine, "Drawing", distanceKmNumeric ?? 0, kind, runnerProfile.paceSecPerKm, "PaceCasso drawing", names)}
+                    />
                   </div>
                 ) : null}
                 {exportHint ? (
@@ -643,39 +514,6 @@ export default function Step5RouteComplete({
                 </p>
               )}
 
-              <span className="mt-4 font-bebas text-[11px] tracking-[0.12em] text-pace-muted">
-                Share
-              </span>
-              <p className="text-[11px] leading-snug text-pace-muted">
-                Copies a line of text and a link. Not your route.
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={copyShareBlurb}
-                  className="pace-toolbar-btn-primary px-3 py-2"
-                >
-                  Copy share text
-                </button>
-                {canNativeShare ? (
-                  <button
-                    type="button"
-                    onClick={nativeShare}
-                    className="pace-toolbar-btn px-3 py-2"
-                  >
-                    Share…
-                  </button>
-                ) : null}
-              </div>
-              {shareHint ? (
-                <p
-                  className="text-[11px] font-medium text-pace-blue"
-                  role="status"
-                  aria-live="polite"
-                >
-                  {shareHint}
-                </p>
-              ) : null}
             </div>
 
             {showArtControls && hasArt ? (

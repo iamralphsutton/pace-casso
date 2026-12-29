@@ -16,6 +16,7 @@ import { MyBadges } from "./Badges";
 import RouteMap from "./RouteMap";
 import PcrCard, { Avatar } from "./PcrCard";
 import SendRoute from "./SendRoute";
+import ShareRun from "./ShareRun";
 import SharePcr from "./SharePcr";
 import ProfileForm, { type Details } from "./ProfileForm";
 
@@ -97,7 +98,6 @@ function PrivateLink({ link, forWhom }: { link: string; forWhom: string }) {
 
 const GALLERY_WORDS = { waiting: "Waiting for our yes", yes: "In the Gallery", no: "Not picked for the Gallery. Still yours to run." };
 
-const fileOf = (r: OwnRoute, kind: "gpx" | "tcx") => routeFile(r.points, r.title, r.km, kind);
 
 export default function ProfilePanel({ routes }: { routes: { id: string; title: string; km: number }[] }) {
   const [me, setMe] = useState<Me | null>(null);
@@ -327,13 +327,14 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
         {status}
         {openBox}
         {joining ? <p className="mt-4 text-sm font-semibold">Make a free profile to like runs and follow runners. A name is all it takes.</p> : null}
-        {saving ? <p className="mt-4 text-sm font-semibold">Make a profile or sign in to save your route.</p> : null}
+        {saving ? <p className="mt-4 text-sm font-semibold">Make a profile or sign in to save your route. A name is all it takes.</p> : null}
         <Box title="Make a profile">
           <ProfileForm
             start={{ name: "", email: "", city: "", zip: "" }}
             startPhoto={null}
             busy={busy}
             button="Make my profile"
+            nameOnly={Boolean(saving || joining)}
             mail={Boolean(me.mail)}
             onSave={(d: Details) =>
               void act(async () => {
@@ -646,6 +647,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
                   <button type="button" className={ghost} aria-expanded={sending === r.id} onClick={() => setSending(sending === r.id ? null : r.id)}>
                     Send to my watch or app
                   </button>
+                  <ShareRun title={r.title} km={r.km} points={r.points} className="underline underline-offset-2" />
                   {sent[r.id] === "waiting" || sent[r.id] === "yes" ? (
                     <button
                       type="button"
@@ -693,7 +695,7 @@ export default function ProfilePanel({ routes }: { routes: { id: string; title: 
                 </span>
                 {sending === r.id ? (
                   <div className="w-full">
-                    <SendRoute file={(kind) => fileOf(r, kind)} link="/profile" />
+                    <SendRoute line={r.points} file={(kind, streets) => routeFile(r.points, r.title, r.km, kind, undefined, undefined, streets)} link="/profile" />
                   </div>
                 ) : null}
               </li>

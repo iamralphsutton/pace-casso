@@ -71,6 +71,8 @@ assert.ok(Math.abs(alongMeters(path([[0, 0], [300, 0]]))[30] - 300) < 1);
   assert.ok(gpx.includes("to the next turn") && gpx.includes("to the finish"));
   assert.ok(gpx.includes("<name>A &amp; B &lt;logo&gt;</name>"));
   assert.ok(!/<wpt[^>]*NaN/.test(gpx));
+  const named = gpxWithCues(p, "x", ["A & B St", null]);
+  assert.ok(named.includes("<name>Turn left onto A &amp; B St</name>") && named.includes("<name>Turn left</name>"));
 }
 
 // the Garmin course: a course point per turn, each at the time of a track point

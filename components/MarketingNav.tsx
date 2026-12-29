@@ -22,7 +22,7 @@ export default function MarketingNav({ cta }: { cta?: { href: string; label: str
   // top of the result maps on a laptop screen (Nov 24 blind review).
   return (
     <header className={`z-50 bg-pace-white shadow-sm ${cta ? "" : "lg:sticky lg:top-0"}`}>
-      <div className="pace-app-nav flex flex-wrap items-center justify-between gap-x-2 gap-y-3 sm:gap-x-4">
+      <div className="pace-app-nav flex flex-wrap items-center justify-between gap-x-2 gap-y-1 sm:gap-x-4 sm:gap-y-3">
         <Link
           href="/landing.html"
 
@@ -30,11 +30,12 @@ export default function MarketingNav({ cta }: { cta?: { href: string; label: str
           className="inline-block shrink-0 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-pace-yellow focus-visible:ring-offset-2"
           aria-label="PaceCasso home"
         >
-          <BrandLogo />
+          {/* small on a phone: the header was a fifth of the screen (Dec 29 review) */}
+          <BrandLogo className="h-[3.25rem] w-auto max-w-[min(620px,94vw)] object-contain object-left sm:h-[clamp(5.5rem,17vw,9.5rem)]" />
         </Link>
         {/* on a phone there is no room up here for Install app: it is in the footer there */}
         <nav
-          className="order-3 flex w-full flex-wrap items-center justify-center gap-x-[clamp(0.6rem,2.2vw,2rem)] gap-y-2 border-t border-pace-line pt-3 lg:order-1 lg:flex-1 lg:w-auto lg:border-t-0 lg:pt-0"
+          className="order-3 flex w-full flex-wrap items-center justify-center gap-x-[clamp(0.6rem,2.2vw,2rem)] gap-y-2 border-t border-pace-line pt-1 sm:pt-3 lg:order-1 lg:flex-1 lg:w-auto lg:border-t-0 lg:pt-0"
           aria-label="Main"
         >
           <Link

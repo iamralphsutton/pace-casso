@@ -219,13 +219,16 @@ export const xmlEscape = (s: string) =>
 const howFar = (m: number) =>
   m >= 160 ? `${(m / 1609.344).toFixed(1)} mi` : `${Math.max(50, Math.round((m * 3.28084) / 50) * 50)} ft`;
 
-/** one GPX waypoint per turn: "Turn left", "then 0.2 mi to the next turn" */
-export function cueWaypoints(input: LatLng[]): string {
+/** "Turn left onto Court Street", or without the street where the map has no name for it */
+export const cueText = (c: TurnCue, street?: string | null) => (street ? `${c.text} onto ${street}` : c.text);
+
+/** one GPX waypoint per turn: "Turn left", "then 0.2 mi to the next turn". `streets`: lib/streetNames.ts */
+export function cueWaypoints(input: LatLng[], streets: (string | null)[] = []): string {
   const cues = turnCues(clean(input));
   return cues
     .map(
       (c, k) =>
-        `<wpt lat="${c.lat}" lon="${c.lng}"><name>${xmlEscape(c.text)}</name><desc>${xmlEscape(
+        `<wpt lat="${c.lat}" lon="${c.lng}"><name>${xmlEscape(cueText(c, streets[k]))}</name><desc>${xmlEscape(
           `${howFar(c.atM)} from the start, then ${howFar(c.nextM)} to ${k + 1 < cues.length ? "the next turn" : "the finish"}`,
         )}</desc><sym>${c.kind === "u-turn" ? "U-Turn" : c.kind.endsWith("left") ? "Left" : "Right"}</sym><type>${xmlEscape(c.text)}</type></wpt>`,
     )
@@ -233,9 +236,9 @@ export function cueWaypoints(input: LatLng[]): string {
 }
 
 /** the track, with its turns */
-export function gpxWithCues(input: LatLng[], name: string): string {
+export function gpxWithCues(input: LatLng[], name: string, streets?: (string | null)[]): string {
   const pts = clean(input);
-  const wpts = cueWaypoints(pts);
+  const wpts = cueWaypoints(pts, streets);
   const trk = pts.map(([lat, lng]) => `<trkpt lat="${lat}" lon="${lng}"/>`).join("");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="PaceCasso" xmlns="http://www.topografix.com/GPX/1/1">${wpts}<trk><name>${xmlEscape(name)}</name><trkseg>${trk}</trkseg></trk></gpx>`;
 }
@@ -262,7 +265,7 @@ const TCX_NAME: Record<TurnKind, string> = {
  * a time at each point; they are made up from the runner's pace, starting
  * at a fixed date so the same route always gives the same file.
  */
-export function tcxCourse(input: LatLng[], name: string, paceSecPerKm: number): string {
+export function tcxCourse(input: LatLng[], name: string, paceSecPerKm: number, streets: (string | null)[] = []): string {
   const pts = clean(input);
   const d = alongMeters(pts);
   const pace = Number.isFinite(paceSecPerKm) && paceSecPerKm > 0 ? paceSecPerKm : 360;
@@ -275,8 +278,8 @@ export function tcxCourse(input: LatLng[], name: string, paceSecPerKm: number): 
     .join("");
   const cps = turnCues(pts)
     .map(
-      (c) =>
-        `<CoursePoint><Name>${TCX_NAME[c.kind]}</Name><Time>${time(d[c.index])}</Time>${pos(pts[c.index])}<PointType>${TCX_TYPE[c.kind]}</PointType><Notes>${xmlEscape(c.text)}</Notes></CoursePoint>`,
+      (c, k) =>
+        `<CoursePoint><Name>${TCX_NAME[c.kind]}</Name><Time>${time(d[c.index])}</Time>${pos(pts[c.index])}<PointType>${TCX_TYPE[c.kind]}</PointType><Notes>${xmlEscape(cueText(c, streets[k]))}</Notes></CoursePoint>`,
     )
     .join("");
   const first = pts[0] ?? [0, 0];

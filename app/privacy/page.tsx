@@ -41,6 +41,9 @@ export default function PrivacyPage() {
           <Fold title="What others can see">
             <p>Nothing, unless you go public. Then: your name, picture, city, the routes you ran with dates and distances, and the routes you made. Never your email, zip code, codes or times. Hide a run or a route, or go private again, any time. A route you submit to the Gallery shows there with your name once we say yes, even if your page is private. Take it out whenever you like.</p>
           </Fold>
+          <Fold title="Send to a friend">
+            <p>Send a route you made and it gets its own page, without your name, for about a year. Anyone with the link can see it, and where it starts. Want it gone sooner? Email us the link.</p>
+          </Fold>
           <Fold title="Likes and follows">
             <p>Everyone sees how many likes and followers there are. Only the runner sees your name when you like their run. Nobody sees who you follow. It all goes when you delete your profile.</p>
           </Fold>

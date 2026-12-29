@@ -1,4 +1,5 @@
 import { gpxWithCues, tcxCourse, type LatLng } from "./turnCues";
+import type { StreetNames } from "./streetNames";
 
 export type RouteFileKind = "gpx" | "tcx";
 
@@ -14,9 +15,9 @@ export const fileSlug = (title: string) =>
  * Garmin course, whose turn points a Garmin watch alerts on; its times are
  * made up from the runner's pace.
  */
-export function routeFile(points: LatLng[], title: string, km: number, kind: RouteFileKind = "gpx", paceSecPerKm = 360, name = title): File {
+export function routeFile(points: LatLng[], title: string, km: number, kind: RouteFileKind = "gpx", paceSecPerKm = 360, name = title, streets: StreetNames = []): File {
   return new File(
-    [kind === "tcx" ? tcxCourse(points, name, paceSecPerKm) : gpxWithCues(points, name)],
+    [kind === "tcx" ? tcxCourse(points, name, paceSecPerKm, streets) : gpxWithCues(points, name, streets)],
     `pacecasso-${fileSlug(title) || "route"}-${km.toFixed(1)}km.${kind}`,
     { type: kind === "tcx" ? "application/vnd.garmin.tcx+xml" : "application/gpx+xml" },
   );

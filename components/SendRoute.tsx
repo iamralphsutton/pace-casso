@@ -3,13 +3,18 @@
 import { useEffect, useState } from "react";
 import { canShareGpx, saveFile, shareRouteFile } from "../lib/handOver";
 import type { RouteFileKind } from "../lib/routeFile";
+import type { StreetNames } from "../lib/streetNames";
+import type { LatLng } from "../lib/turnCues";
+import { useStreetNames } from "../lib/useStreetNames";
 import { afterSaving, APP_NAME, deviceOf, SEND_APPS, sendPlan, type Device, type SendApp } from "../lib/sendSteps";
 
 /** the app picked last time, so the next route is one tap */
 const LAST_APP = "pacecasso:send-app";
 
 type Props = {
-  file: (kind: RouteFileKind) => File;
+  /** the route itself, to look up the streets its turns lead into */
+  line: LatLng[];
+  file: (kind: RouteFileKind, streets: StreetNames) => File;
   /** the page to open on the other device; none = this route lives only in this browser */
   link?: string | null;
   /** the route was edited here, and the link opens it as it was before */
@@ -22,8 +27,9 @@ type Props = {
  * if they are all GPX files?"). The app is only picked for the steps; Garmin on
  * a computer then gets its own kind of file.
  */
-export default function SendRoute({ file, link = null, changed = false }: Props) {
+export default function SendRoute({ line, file, link = null, changed = false }: Props) {
   const [device, setDevice] = useState<Device>("computer");
+  const streets = useStreetNames(line);
   const [app, setApp] = useState<SendApp | null>(null);
   const [done, setDone] = useState<string | null>(null);
   /** the file went to the phone's storage: say how it gets from there into the app */
@@ -51,7 +57,7 @@ export default function SendRoute({ file, link = null, changed = false }: Props)
   };
 
   const get = async (kind: RouteFileKind) => {
-    const f = file(kind);
+    const f = file(kind, streets ?? []);
     setNext(null);
     // a phone is asked for its share menu first; a browser that won't share a route saves it instead
     if (device !== "computer" && canShareGpx()) {
@@ -86,8 +92,8 @@ export default function SendRoute({ file, link = null, changed = false }: Props)
   const plan = app ? sendPlan(app, device) : null;
   return (
     <div className="border-t border-pace-line bg-pace-warm px-4 py-3 text-sm text-pace-ink">
-      <button type="button" onClick={() => void get(plan?.file ?? "gpx")} className="pace-btn-primary w-full px-5 sm:w-auto">
-        Get the file
+      <button type="button" onClick={() => void get(plan?.file ?? "gpx")} disabled={!streets} className="pace-btn-primary w-full px-5 disabled:opacity-60 sm:w-auto">
+        {streets ? "Get the file" : "Getting the street names…"}
       </button>
       <p className="mt-2 text-xs text-pace-muted">One GPX file. Works with Garmin, Strava, COROS, Suunto and most running apps.</p>
       <label className="mt-2 flex flex-wrap items-center gap-x-2">

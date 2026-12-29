@@ -3,7 +3,7 @@
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import type { CuratedRun } from "../lib/curatedManhattanRuns";
 import type { CardReward } from "../lib/rewardCampaigns";
 import { formatDistance, KM_PER_MI } from "../lib/distance";
@@ -13,6 +13,7 @@ import { useEditedRoutes } from "../lib/editedRoutes";
 import { routeFile } from "../lib/routeFile";
 import RouteMap from "./RouteMap";
 import SendRoute from "./SendRoute";
+import ShareRun from "./ShareRun";
 
 const Step5PreviewMap = dynamic(() => import("./Step5PreviewMap"), {
   ssr: false,
@@ -46,7 +47,7 @@ export default function CuratedRunCard({ run, reward, like, away, tabs }: { run:
   const [editing, setEditing] = useState(false);
   const [sending, setSending] = useState(false);
   const mine = edited(run.id);
-  const file = (kind: "gpx" | "tcx") => routeFile(mine?.points ?? run.coords, run.title, mine?.km ?? run.distanceKm, kind);
+  const file: ComponentProps<typeof SendRoute>["file"] = (kind, streets) => routeFile(mine?.points ?? run.coords, run.title, mine?.km ?? run.distanceKm, kind, undefined, undefined, streets);
   // the older routes carry their distance inside `area`: "Midtown · 16.4 km, one continuous line"
   const place = run.area.replace(/ · [\d.]+ km, one continuous line$/, "");
   const [{ paceSecPerKm }] = useRunnerProfile();
@@ -217,7 +218,7 @@ export default function CuratedRunCard({ run, reward, like, away, tabs }: { run:
             {/* the steps take the map's place on a small or short screen, so they are never below the fold */}
             {sending ? (
               <div className="min-h-0 overflow-y-auto">
-                <SendRoute file={file} link={`${run.brand ? "/rewards" : "/gallery"}#${run.id}`} changed={Boolean(mine)} />
+                <SendRoute line={line} file={file} link={`${run.brand ? "/rewards" : "/gallery"}#${run.id}`} changed={Boolean(mine)} />
               </div>
             ) : null}
             <div className="flex flex-wrap items-center justify-between gap-3 overflow-y-auto border-t border-pace-line px-4 py-3">
@@ -260,9 +261,10 @@ export default function CuratedRunCard({ run, reward, like, away, tabs }: { run:
               </p>
               {/* two by two on a phone, one row beside the text on anything wider */}
               <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
-                <button type="button" onClick={() => setEditing(true)} className="pace-btn-ghost pace-btn-ghost--sm max-sm:col-span-2">
+                <button type="button" onClick={() => setEditing(true)} className="pace-btn-ghost pace-btn-ghost--sm">
                   Edit route
                 </button>
+                <ShareRun id={mine ? undefined : run.id} title={run.title} km={mine?.km ?? run.distanceKm} points={line} />
                 <button type="button" aria-expanded={sending} onClick={() => setSending((v) => !v)} className={`${sending ? "pace-btn-ghost pace-btn-ghost--sm" : "pace-btn-primary px-4 py-2 text-xs"} max-sm:order-first max-sm:col-span-2`}>
                   {sending ? "Back to the map" : "Send to my watch or app"}
                 </button>

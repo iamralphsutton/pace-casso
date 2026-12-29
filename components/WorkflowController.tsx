@@ -11,7 +11,7 @@ import {
   useState,
 } from "react";
 import { formatDistance } from "../lib/runnerProfile";
-import { cleanCity } from "../lib/cities";
+import { CITIES, cityAt, cleanCity } from "../lib/cities";
 import { loadPickedCity } from "../lib/pickedCity";
 import type { RouteLineString } from "../lib/routeTypes";
 import type { CuratedRun } from "../lib/curatedManhattanRuns";
@@ -393,7 +393,9 @@ export default function WorkflowController() {
 
   const stepRecap = useMemo(() => {
     if (currentStep < 1) return null;
-    const parts: string[] = [cityPreset.label];
+    // the name they picked on Create, not our name for part of it
+    const city = cityAt(cityPreset.defaultCenter);
+    const parts: string[] = [city ? CITIES[city].name : cityPreset.label];
     if (
       sourceKind === "image" &&
       anchorLocation?.preferredSnappedRoute?.preserveBlockWaypoints === true &&
@@ -410,7 +412,7 @@ export default function WorkflowController() {
     return parts.join(" · ");
   }, [
     currentStep,
-    cityPreset.label,
+    cityPreset,
     sourceKind,
     anchorLocation?.preferredSnappedRoute?.preserveBlockWaypoints,
     uploadedImageBase64,
