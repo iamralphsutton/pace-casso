@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { CuratedRun } from "../lib/curatedManhattanRuns";
-import { CITIES, cityAt, CITY_IDS, type CityId } from "../lib/cities";
+import { cityAt, CITY_IDS, type CityId } from "../lib/cities";
 import { KM_PER_MI } from "../lib/distance";
 import { AREAS, browse, GALLERY, LENGTHS, SORTS, TOO_FAR_KM, type Length, type Sort } from "../lib/galleryBrowse";
-import { loadPickedCity, savePickedCity } from "../lib/pickedCity";
+import { loadPickedCity, savePickedCity, setHomeCity } from "../lib/pickedCity";
 import { groupRuns } from "../lib/runGroups";
 import type { LatLng } from "../lib/turnCues";
+import CityPicker from "./CityPicker";
 import RunStack from "./RunStack";
 import { LikeButton } from "./SocialButtons";
 
@@ -17,14 +18,18 @@ const menu = "min-h-11 cursor-pointer border-0 border-b-2 border-pace-line bg-tr
 
 const HOME = "your zip code";
 
-export default function GalleryBrowser({ runs, signedIn, home, children }: { runs: GalleryRun[]; signedIn: boolean; /** between the city and the list */ children?: ReactNode; /** where the zip code on their profile is */ home: LatLng | null }) {
+export default function GalleryBrowser({ runs, signedIn, home, homeCity, children }: { runs: GalleryRun[]; signedIn: boolean; /** between the city and the list */ children?: ReactNode; /** where the zip code on their profile is */ home: LatLng | null; /** the city on their profile */ homeCity: CityId | null }) {
   const [sort, setSort] = useState<Sort>("liked");
   const [length, setLength] = useState<Length>("any");
-  const [city, setCity] = useState<CityId | null>(null);
+  const [city, setCity] = useState<CityId | null>(homeCity);
+  const [known, setKnown] = useState(Boolean(homeCity));
   // the city picked here or on the Create page, unless the link is to one route: that one must be on the page
   useEffect(() => {
-    if (!window.location.hash) setCity(loadPickedCity());
-  }, []);
+    setHomeCity(homeCity);
+    const picked = window.location.hash ? null : loadPickedCity();
+    setCity(picked);
+    setKnown(Boolean(picked));
+  }, [homeCity]);
   const [from, setFrom] = useState<{ at: LatLng; name: string } | null>(null);
   const [asking, setAsking] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -79,28 +84,19 @@ export default function GalleryBrowser({ runs, signedIn, home, children }: { run
     <>
       {/* the city first and large, as on the Create page (Ralph, Dec 29); the closest ones pick it by themselves */}
       {sort !== "near" && cities.length > 1 ? (
-        <div className="mt-5">
-          <label htmlFor="gallery-city" className="block text-base font-semibold">
-            Where are you running?
-          </label>
-          <select
-            id="gallery-city"
-            value={city ?? ""}
-            onChange={(e) => {
-              const next = (e.target.value || null) as CityId | null;
-              setCity(next);
-              if (next) savePickedCity(next);
-            }}
-            className="mt-2 min-h-12 w-full max-w-xs rounded-lg border-2 border-pace-yellow bg-pace-white px-3 py-2 text-lg font-semibold text-pace-ink"
-          >
-            <option value="">All cities</option>
-            {cities.map((c) => (
-              <option key={c} value={c}>
-                {CITIES[c].name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <CityPicker
+          id="gallery-city"
+          city={city}
+          cities={cities}
+          known={known}
+          all
+          hint={signedIn && !homeCity}
+          className="mt-5"
+          onPick={(next) => {
+            setCity(next);
+            if (next) savePickedCity(next);
+          }}
+        />
       ) : null}
       {children}
       {/* plain menus: eight buttons here were too much (Ralph, Dec 29) */}

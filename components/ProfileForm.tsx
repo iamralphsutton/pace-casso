@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { CITIES, CITY_IDS, cityNamed } from "../lib/cities";
 import { Avatar } from "./PcrCard";
 
 export type Details = { name: string; email: string; city: string; zip: string; /** undefined = leave it as it is */ photo?: string | null };
@@ -46,6 +47,8 @@ export default function ProfileForm({
   onCancel?: () => void;
 }) {
   const [d, setD] = useState<Details>(start);
+  /** "" none, one of ours, or "other" with a box to type it in */
+  const [place, setPlace] = useState<string>(cityNamed(start.city) ?? (start.city ? "other" : ""));
   const [problem, setProblem] = useState<string | null>(null);
   const photo = d.photo === undefined ? startPhoto : d.photo;
   const set = (part: Partial<Details>) => setD((was) => ({ ...was, ...part }));
@@ -102,9 +105,29 @@ export default function ProfileForm({
       </div>
       <div>
         <label htmlFor="profile-city" className="block text-xs font-semibold">
-          Home city <span className="font-normal text-pace-muted">(optional)</span>
+          Your city <span className="font-normal text-pace-muted">(optional, Create and the Gallery open here)</span>
         </label>
-        <input id="profile-city" maxLength={40} autoComplete="address-level2" value={d.city} onChange={(e) => set({ city: e.target.value })} className={input} />
+        <select
+          id="profile-city"
+          value={place}
+          onChange={(e) => {
+            const next = CITY_IDS.find((c) => c === e.target.value);
+            setPlace(e.target.value);
+            set({ city: next ? CITIES[next].name : "" });
+          }}
+          className={input}
+        >
+          <option value="">Pick one</option>
+          {CITY_IDS.map((c) => (
+            <option key={c} value={c}>
+              {CITIES[c].name}
+            </option>
+          ))}
+          <option value="other">Somewhere else</option>
+        </select>
+        {place === "other" ? (
+          <input aria-label="Which city?" placeholder="Which city?" maxLength={40} autoComplete="address-level2" value={d.city} onChange={(e) => set({ city: e.target.value })} className={input} />
+        ) : null}
       </div>
       <div>
         <label htmlFor="profile-zip" className="block text-xs font-semibold">

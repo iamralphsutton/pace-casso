@@ -26,3 +26,11 @@ export function cityAt([lat, lng]: LatLng): CityId | null {
     }) ?? null
   );
 }
+
+const ALSO: Record<string, CityId> = { "new york": "nyc", manhattan: "nyc", brooklyn: "nyc", queens: "nyc", bronx: "nyc", "the bronx": "nyc", "staten island": "nyc", washington: "dc", "san fran": "sf" };
+/** one of our cities out of what someone typed as their home city, or null */
+export function cityNamed(typed: string | undefined): CityId | null {
+  const t = (typed ?? "").toLowerCase().replace(/\./g, "").replace(/[^a-z]+/g, " ").trim();
+  const is = (s: string): CityId | null => CITY_IDS.find((id) => id === s || CITIES[id].name.toLowerCase().replace(",", "") === s) ?? (Object.hasOwn(ALSO, s) ? ALSO[s] : null);
+  return is(t) ?? is(t.replace(/ (ny|new york|il|illinois|ca|california|dc|usa)$/, ""));
+}

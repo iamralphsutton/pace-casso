@@ -173,7 +173,8 @@ test.describe("smoke", () => {
     await expect(page.getByText(/^Chicago/).first()).toBeVisible();
     await page.getByRole("button", { name: "Back", exact: true }).click();
     await expect(page).toHaveURL(/\/create$/);
-    await expect(page.getByLabel("Where are you running?")).toHaveValue("chicago");
+    // picked once: from now on it is one line
+    await expect(page.getByText("Running in Chicago")).toBeVisible();
   });
 
   test("a drawing is still there after leaving, until Start over", async ({ page }) => {
@@ -193,6 +194,7 @@ test.describe("smoke", () => {
     await expect(page.locator(".leaflet-container")).toBeVisible({ timeout: 30_000 });
     await expect(page.locator(".pace-otg-point")).toHaveCount(0);
     await page.goto("/create");
+    await page.getByRole("button", { name: "Change city" }).click();
     await page.getByLabel("Where are you running?").selectOption("New York City");
     await page.getByRole("link", { name: /^Draw Your last drawing/ }).click();
     await expect(page.locator(".pace-otg-point")).toHaveCount(2, { timeout: 30_000 });
@@ -348,6 +350,30 @@ test.describe("smoke", () => {
     await page.setViewportSize({ width: 360, height: 800 });
     await expect(page.getByLabel("Astoria Heart: pick a length")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  });
+
+  test("the city on a profile is where the pages open, until another one is picked", async ({ page }) => {
+    await page.goto("/profile");
+    await page.getByLabel(/^Full name/).fill("City Tester");
+    await page.getByLabel(/^Your city/).selectOption("Chicago");
+    await page.getByRole("button", { name: /make my profile/i }).click();
+    await expect(page.getByRole("button", { name: "Edit my profile" })).toBeVisible();
+    await page.goto("/gallery");
+    await expect(page.getByText("Running in Chicago")).toBeVisible();
+    await expect(page.getByLabel("Where are you running?")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Lightning Bolt" })).toHaveCount(0);
+    await page.goto("/create");
+    await expect(page.getByText("Running in Chicago")).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Draw / })).toHaveAttribute("href", /city=chicago/);
+    // another one just for now
+    await page.getByRole("button", { name: "Change city" }).click();
+    await page.getByLabel("Where are you running?").selectOption("San Francisco");
+    await page.goto("/gallery");
+    await expect(page.getByText("Running in San Francisco")).toBeVisible();
+    // the next visit is home again
+    await page.evaluate(() => sessionStorage.clear());
+    await page.goto("/create");
+    await expect(page.getByText("Running in Chicago")).toBeVisible();
   });
 
   test("the zip code on a profile finds what is close, and the form opens at the top", async ({ page }) => {

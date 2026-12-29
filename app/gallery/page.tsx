@@ -51,7 +51,7 @@ export default async function GalleryPage() {
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-pace-muted">
             Real routes on real streets. Pick one and go.
           </p>
-          <GalleryBrowser runs={runs} signedIn={Boolean(viewer)} home={viewer?.home ?? null}>
+          <GalleryBrowser runs={runs} signedIn={Boolean(viewer)} home={viewer?.home ?? null} homeCity={viewer?.city ?? null}>
             <p className="mt-5 max-w-2xl rounded border-l-2 border-pace-yellow bg-pace-white px-3 py-2 text-sm">
               Want something for your miles?{" "}
               <Link href="/rewards" className="font-semibold text-pace-blue underline underline-offset-2">

@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { CITIES, CITY_IDS, type CityId } from "../lib/cities";
 import { isPickedShape, loadCreateDraft, unfinishedIn, type CreateDraftV1 } from "../lib/createDraftStorage";
-import { loadPickedCity, savePickedCity } from "../lib/pickedCity";
+import { loadPickedCity, savePickedCity, setHomeCity } from "../lib/pickedCity";
+import CityPicker from "./CityPicker";
 
 const CARD =
   "pace-card-editorial group flex flex-row items-center gap-4 p-5 text-left shadow-sm transition sm:flex-col sm:p-8 sm:text-center";
@@ -33,15 +34,19 @@ function Choice({ href, icon, title, body }: { href: string | null; icon: ReactN
   );
 }
 
-/** The city first, then the three ways to make a run in it (Ralph, Dec 29). `uploads`: the cities the drawing helper has now. */
-export default function CreateChoice({ uploads }: { uploads: CityId[] }) {
-  const [city, setCity] = useState<CityId>("nyc");
+/** The city first, then the three ways to make a run in it (Ralph, Dec 29). `uploads`: the cities the drawing helper has now; `home`: the city on their profile. */
+export default function CreateChoice({ uploads, home, signedIn }: { uploads: CityId[]; home: CityId | null; signedIn: boolean }) {
+  const [city, setCity] = useState<CityId>(home ?? "nyc");
+  const [known, setKnown] = useState(Boolean(home));
   // DRAW reopens whatever was left there; only "Start over" clears it
   const [draft, setDraft] = useState<CreateDraftV1 | null>(null);
   useEffect(() => {
-    setCity(loadPickedCity() ?? "nyc");
+    setHomeCity(home);
+    const picked = loadPickedCity();
+    setCity(picked ?? "nyc");
+    setKnown(Boolean(picked));
     setDraft(loadCreateDraft());
-  }, []);
+  }, [home]);
 
   const can = uploads.includes(city);
   const notYet = `Not in ${CITIES[city].short} yet.`;
@@ -51,27 +56,19 @@ export default function CreateChoice({ uploads }: { uploads: CityId[] }) {
       <h1 className="text-center font-pace-heading text-3xl uppercase tracking-wide text-pace-blue sm:text-4xl">
         Create your run
       </h1>
-      <div className="mt-6 flex flex-col items-center gap-2">
-        <label htmlFor="create-city" className="text-base font-semibold">
-          Where are you running?
-        </label>
-        <select
-          id="create-city"
-          value={city}
-          onChange={(e) => {
-            const next = e.target.value as CityId;
-            setCity(next);
-            savePickedCity(next);
-          }}
-          className="min-h-12 w-full max-w-xs rounded-lg border-2 border-pace-yellow bg-pace-white px-3 py-2 text-lg font-semibold text-pace-ink"
-        >
-          {CITY_IDS.map((c) => (
-            <option key={c} value={c}>
-              {CITIES[c].name}
-            </option>
-          ))}
-        </select>
-      </div>
+      <CityPicker
+        id="create-city"
+        city={city}
+        cities={CITY_IDS}
+        known={known}
+        hint={signedIn && !home}
+        className="mt-6 items-center justify-center"
+        onPick={(next) => {
+          if (!next) return;
+          setCity(next);
+          savePickedCity(next);
+        }}
+      />
       <p className="mt-8 text-center text-base font-semibold">What do you want to run?</p>
       <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Choice
